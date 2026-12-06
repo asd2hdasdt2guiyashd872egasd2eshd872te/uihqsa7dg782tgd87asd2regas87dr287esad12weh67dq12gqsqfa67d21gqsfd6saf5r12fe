@@ -1,5 +1,5 @@
-"use strict";
-(() => {
+(vendetta => { "use strict";
+var __cpPlugin = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -186,7 +186,15 @@
   var init_v = __esm({
     "src/v.ts"() {
       "use strict";
-      v2 = globalThis.__serverLarpVendetta ?? globalThis.vendetta;
+      v2 = new Proxy({}, {
+        get(_t, key) {
+          const vd = globalThis.__serverLarpVendetta ?? globalThis.vendetta;
+          return vd?.[key];
+        },
+        has() {
+          return true;
+        }
+      });
       metro = () => v2.metro;
       React = v2.metro.common.React;
       RN = v2.metro.common.ReactNative;
@@ -3820,6 +3828,12 @@
     }
   });
 
+  // src/index.ts
+  var src_exports = {};
+  __export(src_exports, {
+    default: () => src_default
+  });
+
   // src/badges.ts
   init_v();
   var findByNameMetro = (name, defaultExp) => {
@@ -5381,9 +5395,10 @@
       }
     }));
   }
-  var src_default = ({ vendetta, logger: logger2 }) => {
+  var src_default = (vendetta) => {
     globalThis.__cpVendetta = vendetta;
     const { patcher, metro: metro3, ui, commands, plugin } = vendetta;
+    const logger2 = vendetta.logger ?? console;
     const React6 = metro3.common.React;
     const ReactNative = metro3.common.ReactNative;
     const start = async () => {
@@ -5595,4 +5610,6 @@
       }
     };
   };
+  return __toCommonJS(src_exports);
 })();
+; return ((typeof __cpPlugin === "function") ? __cpPlugin : ((__cpPlugin && __cpPlugin.default) || __cpPlugin))(vendetta); })(vendetta);
