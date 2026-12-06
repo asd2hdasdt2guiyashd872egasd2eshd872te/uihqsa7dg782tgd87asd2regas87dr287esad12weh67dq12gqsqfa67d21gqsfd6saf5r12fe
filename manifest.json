@@ -1,0 +1,10 @@
+{
+  "name": "Server Larp",
+  "description": "Make servers look verified or partnered, with any boost level and count, another name, icon or banner, and member and online counts — only on your phone. Ported from Endcord PC's CustomProfile server engine. /serverlarp in a server, /serverlarp <id> for one you haven't joined, /serverlarps for the list and export/import codes.",
+  "authors": [{ "name": "you" }],
+  "main": "index.js",
+  "hash": "8393f00efaab198f3d989c0bf1132e1fa415c079fe40f02f60aabda461547631",
+  "vendetta": {
+    "icon": "ic_server"
+  }
+}
