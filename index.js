@@ -1,0 +1,5615 @@
+(vendetta => { "use strict";
+var __cpPlugin = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __esm = (fn, res) => function __init() {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/v.ts
+  var v_exports = {};
+  __export(v_exports, {
+    CompatButton: () => CompatButton,
+    FluxDispatcher: () => FluxDispatcher,
+    Forms: () => Forms,
+    KNOWN_PALETTES: () => KNOWN_PALETTES,
+    RN: () => RN,
+    React: () => React,
+    api: () => api,
+    assetId: () => assetId,
+    copyToClipboard: () => copyToClipboard,
+    dispatchSoon: () => dispatchSoon,
+    dispatcher: () => dispatcher,
+    emitStores: () => emitStores,
+    h: () => h2,
+    http: () => http,
+    metro: () => metro,
+    myId: () => myId2,
+    myUser: () => myUser,
+    nameEffects: () => nameEffects,
+    nameFonts: () => nameFonts,
+    nameplatePalettes: () => nameplatePalettes,
+    pickImage: () => pickImage,
+    props: () => props2,
+    showToast: () => showToast,
+    sizedPicture: () => sizedPicture,
+    store: () => store,
+    subscribe: () => subscribe,
+    themeColor: () => themeColor,
+    toastError: () => toastError,
+    v: () => v2
+  });
+  async function api(method, url, body) {
+    const mod = http();
+    if (!mod?.[method])
+      throw new Error("Discord's HTTP module wasn't found");
+    const res = await mod[method]({ url, body, oldFormErrors: true });
+    return res?.body ?? res;
+  }
+  function subscribe(type, cb) {
+    const listener = (payload) => {
+      try {
+        cb(payload);
+      } catch (e) {
+        console.error(`[CustomProfile] ${type} listener failed`, e);
+      }
+    };
+    dispatcher().subscribe(type, listener);
+    return () => dispatcher().unsubscribe(type, listener);
+  }
+  function dispatchSoon(action) {
+    setTimeout(() => {
+      try {
+        dispatcher().dispatch(action);
+      } catch (e) {
+        console.error(`[CustomProfile] dispatching ${action.type} failed`, e);
+      }
+    }, 0);
+  }
+  function emitStores(names) {
+    for (const name of names) {
+      try {
+        store(name)?.emitChange?.();
+      } catch {
+      }
+    }
+  }
+  function sizedPicture(url, width, height) {
+    if (!url)
+      return void 0;
+    const match = /^https:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)(\/attachments\/[^?#]+)(\?[^#]*)?$/.exec(url);
+    if (!match)
+      return url;
+    return `https://media.discordapp.net${match[1]}${match[2] ? `${match[2]}&` : "?"}width=${width}&height=${height}`;
+  }
+  function themeColor(kind) {
+    try {
+      rawColors ?? (rawColors = props2("unsafe_rawColors", "colors")?.unsafe_rawColors);
+      if (!rawColors)
+        return FALLBACK[kind];
+      switch (kind) {
+        case "bg":
+          return rawColors.BACKGROUND_SECONDARY ?? rawColors.BACKGROUND_MOBILE_SECONDARY ?? FALLBACK.bg;
+        case "card":
+          return rawColors.BACKGROUND_TERTIARY ?? rawColors.BACKGROUND_MOBILE_TERTIARY ?? FALLBACK.card;
+        case "text":
+          return rawColors.TEXT_DEFAULT ?? rawColors.HEADER_PRIMARY ?? FALLBACK.text;
+        case "sub":
+          return rawColors.TEXT_MUTED ?? rawColors.HEADER_SECONDARY ?? FALLBACK.sub;
+        case "border":
+          return rawColors.BORDER_FADED ?? FALLBACK.border;
+        case "brand":
+          return rawColors.BUTTON_PRIMARY_BACKGROUND ?? rawColors.LINK ?? FALLBACK.brand;
+        case "danger":
+          return rawColors.BUTTON_DANGER_BACKGROUND ?? rawColors.STATUS_DANGER ?? FALLBACK.danger;
+      }
+    } catch {
+    }
+    return FALLBACK[kind];
+  }
+  function enumOf(named, ...members) {
+    try {
+      return props2(named)?.[named] ?? props2(...members);
+    } catch {
+      return void 0;
+    }
+  }
+  function options(values) {
+    if (!values || typeof values !== "object")
+      return [];
+    return Object.entries(values).filter((entry) => Number.isInteger(entry[1]) && Number.isNaN(Number(entry[0])) && !entry[0].startsWith("TEST") && entry[0] !== "UNSPECIFIED").map(([key, id]) => ({ id, name: key.toLowerCase().split("_").filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join(" ") }));
+  }
+  function nameplatePalettes() {
+    try {
+      const table = props2("NAMEPLATE_PALETTES")?.NAMEPLATE_PALETTES;
+      if (table && typeof table === "object") {
+        const names = Object.keys(table).filter((name) => /^[a-z_]{1,40}$/.test(name));
+        if (names.length)
+          return new Set(names);
+      }
+    } catch {
+    }
+    return null;
+  }
+  function pickImage(maxWidth, maxHeight) {
+    const picker = (RN.NativeModules ?? {}).ImagePickerManager;
+    if (typeof picker?.launchImageLibrary !== "function")
+      return Promise.reject(new Error("The photo picker isn't available on this Discord"));
+    const defaults = {
+      mediaType: "photo",
+      videoQuality: "high",
+      quality: 1,
+      maxWidth: 0,
+      maxHeight: 0,
+      includeBase64: false,
+      cameraType: "back",
+      selectionLimit: 1,
+      saveToPhotos: false,
+      durationLimit: 0,
+      includeExtra: false,
+      presentationStyle: "pageSheet"
+    };
+    return new Promise((resolve, reject) => picker.launchImageLibrary(
+      { ...defaults, includeBase64: true, maxWidth, maxHeight, quality: 0.9 },
+      (res) => {
+        if (res?.didCancel)
+          return resolve(void 0);
+        const asset = res?.assets?.[0];
+        if (res?.errorCode || !asset?.base64)
+          return reject(new Error(res?.errorMessage || "Couldn't open the photo picker"));
+        resolve(`data:${asset.type || "image/jpeg"};base64,${asset.base64}`);
+      }
+    ));
+  }
+  function copyToClipboard(text2) {
+    try {
+      v2.metro.common.clipboard.setString(text2);
+    } catch {
+    }
+  }
+  var v2, metro, React, RN, h2, FluxDispatcher, dispatcher, store, props2, http, showToast, assetId, toastError, myId2, myUser, FALLBACK, rawColors, Forms, CompatButton, nameFonts, nameEffects, KNOWN_PALETTES;
+  var init_v = __esm({
+    "src/v.ts"() {
+      "use strict";
+      v2 = new Proxy({}, {
+        get(_t, key) {
+          const vd = globalThis.__serverLarpVendetta ?? globalThis.vendetta;
+          return vd?.[key];
+        },
+        has() {
+          return true;
+        }
+      });
+      metro = () => v2.metro;
+      React = v2.metro.common.React;
+      RN = v2.metro.common.ReactNative;
+      h2 = React.createElement;
+      FluxDispatcher = v2.metro.common.FluxDispatcher;
+      dispatcher = () => v2.metro.common.FluxDispatcher;
+      store = (name) => {
+        try {
+          return v2.metro.findByStoreName(name);
+        } catch {
+          return void 0;
+        }
+      };
+      props2 = (...names) => {
+        try {
+          return v2.metro.findByProps(...names);
+        } catch {
+          return void 0;
+        }
+      };
+      http = () => props2("getAPIBaseURL", "get");
+      showToast = (text2, asset) => {
+        try {
+          v2.ui.toasts.showToast(text2, asset);
+        } catch {
+        }
+      };
+      assetId = (name) => {
+        try {
+          return v2.ui.assets.getAssetIDByName(name);
+        } catch {
+          return void 0;
+        }
+      };
+      toastError = (e) => showToast(e instanceof Error ? e.message : String(e), assetId("CircleXIcon-primary"));
+      myId2 = () => store("AuthenticationStore")?.getId?.() ?? void 0;
+      myUser = () => store("UserStore")?.getCurrentUser?.();
+      FALLBACK = { bg: "#111214", card: "#1a1b1e", text: "#f2f3f5", sub: "#949ba4", border: "#2e3035", brand: "#5865f2", danger: "#da373c" };
+      Forms = props2("Form", "FormSection") ?? {};
+      CompatButton = props2("Looks", "Colors", "Sizes") ?? {};
+      nameFonts = () => options(enumOf("DisplayNameFont", "CHICLE", "DEFAULT"));
+      nameEffects = () => options(enumOf("DisplayNameEffect", "SOLID", "GRADIENT", "NEON", "GUMMY"));
+      KNOWN_PALETTES = /* @__PURE__ */ new Set(["crimson", "berry", "sky", "teal", "forest", "bubble_gum", "violet", "cobalt", "clover", "lemon", "white", "black"]);
+    }
+  });
+
+  // src/data.ts
+  function nitroSinceDate(pd, now = /* @__PURE__ */ new Date()) {
+    if (pd?.nitroSince && /^\d{4}-\d{2}-\d{2}$/.test(pd.nitroSince)) {
+      const picked = /* @__PURE__ */ new Date(`${pd.nitroSince}T12:00:00`);
+      if (!Number.isNaN(picked.getTime()))
+        return picked;
+    }
+    const since = new Date(now.getTime());
+    since.setMonth(since.getMonth() - (NITRO_LEVEL_MONTHS[pd?.nitroLevel ?? 0] ?? 0));
+    return since;
+  }
+  function getDecorationUrl(assetId2, animated = false) {
+    return `https://cdn.discordapp.com/media/v1/collectibles-shop/${assetId2}/${animated ? "animated" : "static"}`;
+  }
+  function shopThumbnail(url, width, height) {
+    if (!url.startsWith("https://cdn.discordapp.com/"))
+      return url;
+    return `${url}${url.includes("?") ? "&" : "?"}width=${Math.round(width)}&height=${Math.round(height)}&format=webp`;
+  }
+  function wantsNitroLook(pd) {
+    if (!pd || pd.nitro === false)
+      return false;
+    if (pd.nitro)
+      return true;
+    if (pd.banner)
+      return true;
+    if (pd.profileEffectId)
+      return true;
+    if (pd.profileFrameId)
+      return true;
+    if (pd.accentColor != null)
+      return true;
+    if (pd.nitroLevel != null && pd.nitroLevel >= 0)
+      return true;
+    if (pd.boostMonths != null && pd.boostMonths >= 0)
+      return true;
+    return false;
+  }
+  function hasAnyCustomData(pd) {
+    if (!pd)
+      return false;
+    return !!(pd.username || pd.globalName || pd.avatar || pd.banner || pd.bio || pd.pronouns || pd.accentColor != null || pd.accentColor2 != null || pd.profileEffectId || pd.profileFrameId || pd.decorationAsset || pd.nameplate || pd.displayNameStyles || pd.badgeFlags != null && pd.badgeFlags > 0 || pd.customBadgeIds?.length || pd.tieredBadges && Object.keys(pd.tieredBadges).length || pd.nitroLevel != null && pd.nitroLevel >= 0 || pd.boostMonths != null && pd.boostMonths >= 0 || pd.nitro || pd.oldName || pd.createdAt);
+  }
+  function hasCustomBadgesConfigured(pd) {
+    if (!pd)
+      return false;
+    return !!(pd.badgeFlags != null && pd.badgeFlags > 0 || pd.customBadgeIds?.length || pd.tieredBadges && Object.keys(pd.tieredBadges).length || pd.nitroLevel != null && pd.nitroLevel >= 0 || pd.boostMonths != null && pd.boostMonths >= 0);
+  }
+  function buildBadges(data) {
+    const out = [];
+    const keys = /* @__PURE__ */ new Set();
+    const push = (badge) => {
+      if (keys.has(badge.key))
+        return;
+      keys.add(badge.key);
+      out.push(badge);
+    };
+    const f = data.badgeFlags ?? 0;
+    const pushFlag = (flag) => {
+      const b = BADGES.find((x) => x.flag === flag);
+      if (b && f & flag)
+        push({ key: `flag_${flag}`, icon: b.icon, label: b.label });
+    };
+    pushFlag(FLAG.STAFF);
+    if (data.nitroLevel != null && data.nitroLevel >= 0 && NITRO_LEVELS[data.nitroLevel]) {
+      const nl = NITRO_LEVELS[data.nitroLevel];
+      push({ key: "nitro", icon: nl.icon, label: nl.label });
+    }
+    pushFlag(FLAG.PARTNER);
+    pushFlag(FLAG.MOD_ALUMNI);
+    pushFlag(FLAG.HYPESQUAD);
+    pushFlag(FLAG.BRAVERY);
+    pushFlag(FLAG.BRILLIANCE);
+    pushFlag(FLAG.BALANCE);
+    pushFlag(FLAG.EARLY_SUPPORTER);
+    if (data.boostMonths != null && data.boostMonths >= 0 && BOOST_ICONS[data.boostMonths]) {
+      push({ key: "boost", icon: BOOST_ICONS[data.boostMonths], label: `Server Boost - ${BOOST_LABELS[data.boostMonths]}` });
+    }
+    pushFlag(FLAG.BUG_HUNTER_2);
+    pushFlag(FLAG.BUG_HUNTER_1);
+    pushFlag(FLAG.DEV_VERIFIED);
+    pushFlag(FLAG.ACTIVE_DEVELOPER);
+    const specialOrder = ["oldname", "quest", "meadow", "orbs", ...GIFT_IDS];
+    const ids = [...data.customBadgeIds ?? []].sort((a, b) => {
+      const ia = specialOrder.indexOf(a), ib = specialOrder.indexOf(b);
+      return (ia !== -1 ? ia : 999) - (ib !== -1 ? ib : 999);
+    });
+    let giftShown = false;
+    for (const id of ids) {
+      if (GIFT_IDS.includes(id)) {
+        if (giftShown)
+          continue;
+        giftShown = true;
+      }
+      const sb = Object.prototype.hasOwnProperty.call(SPECIAL_BADGES, id) ? SPECIAL_BADGES[id] : void 0;
+      if (sb) {
+        const label = id === "oldname" && data.oldName ? `Originally known as ${data.oldName}` : sb.label;
+        push({ key: `sp_${id}`, icon: sb.icon, label });
+      } else {
+        const found2 = BADGES.find((b) => String(b.flag) === id);
+        if (found2)
+          push({ key: `flag_${found2.flag}`, icon: found2.icon, label: found2.label });
+      }
+    }
+    for (const type of TIERED_BADGES) {
+      const tier = data.tieredBadges?.[type.key];
+      if (tier != null && type.tiers[tier]) {
+        push({ key: `tier_${type.key}`, icon: type.tiers[tier].icon, label: `${type.label} - ${type.tiers[tier].label}` });
+      }
+    }
+    return out;
+  }
+  var FLAG, OLD_NAME_BADGE_ICON, BADGES, SPECIAL_BADGES, GIFT_IDS, GIFT_TIER_NAMES, NITRO_LEVELS, NITRO_LEVEL_MONTHS, BOOST_LABELS, BOOST_MONTHS, BOOST_ICONS, TIERED_BADGES, AVATAR_DECORATIONS, CollectibleType;
+  var init_data = __esm({
+    "src/data.ts"() {
+      "use strict";
+      FLAG = {
+        STAFF: 1,
+        PARTNER: 2,
+        HYPESQUAD: 4,
+        BUG_HUNTER_1: 8,
+        BRAVERY: 64,
+        BRILLIANCE: 128,
+        BALANCE: 256,
+        EARLY_SUPPORTER: 512,
+        BUG_HUNTER_2: 16384,
+        DEV_VERIFIED: 131072,
+        MOD_ALUMNI: 262144,
+        ACTIVE_DEVELOPER: 4194304
+      };
+      OLD_NAME_BADGE_ICON = "https://cdn.discordapp.com/badge-icons/6de6d34650760ba5551a79732e98ed60.png";
+      BADGES = [
+        { label: "Discord Staff", flag: FLAG.STAFF, icon: "https://cdn.discordapp.com/badge-icons/5e74e9b61934fc1f67c65515d1f7e60d.png" },
+        { label: "Partnered Server Owner", flag: FLAG.PARTNER, icon: "https://cdn.discordapp.com/badge-icons/3f9748e53446a137a052f3454e2de41e.png" },
+        { label: "Moderator Programs Alumni", flag: FLAG.MOD_ALUMNI, icon: "https://cdn.discordapp.com/badge-icons/fee1624003e2fee35cb398e125dc479b.png" },
+        { label: "HypeSquad Events", flag: FLAG.HYPESQUAD, icon: "https://cdn.discordapp.com/badge-icons/bf01d1073931f921909045f3a39fd264.png" },
+        { label: "HypeSquad Bravery", flag: FLAG.BRAVERY, icon: "https://cdn.discordapp.com/badge-icons/8a88d63823d8a71cd5e390baa45efa02.png" },
+        { label: "HypeSquad Brilliance", flag: FLAG.BRILLIANCE, icon: "https://cdn.discordapp.com/badge-icons/011940fd013da3f7fb926e4a1cd2e618.png" },
+        { label: "HypeSquad Balance", flag: FLAG.BALANCE, icon: "https://cdn.discordapp.com/badge-icons/3aa41de486fa12454c3761e8e223442e.png" },
+        { label: "Early Supporter", flag: FLAG.EARLY_SUPPORTER, icon: "https://cdn.discordapp.com/badge-icons/7060786766c9c840eb3019e725d2b358.png" },
+        { label: "Bug Hunter Level 2", flag: FLAG.BUG_HUNTER_2, icon: "https://cdn.discordapp.com/badge-icons/848f79194d4be5ff5f81505cbd0ce1e6.png" },
+        { label: "Bug Hunter Level 1", flag: FLAG.BUG_HUNTER_1, icon: "https://cdn.discordapp.com/badge-icons/2717692c7dca7289b35297368a940dd0.png" },
+        { label: "Early Verified Bot Developer", flag: FLAG.DEV_VERIFIED, icon: "https://cdn.discordapp.com/badge-icons/6df5892e0f35b051f8b61eace34f4967.png" },
+        { label: "Active Developer", flag: FLAG.ACTIVE_DEVELOPER, icon: "https://cdn.discordapp.com/badge-icons/6bdc42827a38498929a4920da12695d9.png" }
+      ];
+      SPECIAL_BADGES = {
+        oldname: { label: "Old username", icon: OLD_NAME_BADGE_ICON },
+        quest: { label: "Completed a quest", icon: "https://cdn.discordapp.com/badge-icons/7d9ae358c8c5e118768335dbe68b4fb8.png" },
+        meadow: { label: "Last Meadow Online", icon: "https://cdn.discordapp.com/badge-icons/ca105ad9cfc8580c765101d17bbb2323.png" },
+        orbs: { label: "Orbs — Apprentice", icon: "https://cdn.discordapp.com/badge-icons/83d8a1eb09a8d64e59233eec5d4d5c2d.png" },
+        gift_patron: { label: "Gifting — Patron", icon: "https://cdn.discordapp.com/assets/content/5a2c578f82445956549c6454a2d65f8ba35b53f59120a4aa55855098ce5a653d.png" },
+        gift_champion: { label: "Gifting — Champion", icon: "https://cdn.discordapp.com/assets/content/ac865fd339fbaa75d77278cd695936f168cd9b88dbbd72fdaeb76174bc0039d3.png" },
+        gift_luminary: { label: "Gifting — Luminary", icon: "https://cdn.discordapp.com/assets/content/35885be90179a2b4cc4e29aaf1285fe561c837f037aa805df40e921fd8db4867.png" },
+        gift_icon: { label: "Gifting — Icon", icon: "https://cdn.discordapp.com/assets/content/70b46c1ea400bc57e2d5ac937c70b7ef25599feb1c62d7817c257f19051f1460.png" },
+        gift_hero: { label: "Gifting — Hero", icon: "https://cdn.discordapp.com/assets/content/779d517e251fd2f6c4d64b4bf5839ea20cc5e061a2f971c7811ab2486ccf4553.png" },
+        gift_legendary: { label: "Gifting — Legendary", icon: "https://cdn.discordapp.com/assets/content/eb5ce89c01c7884a614b5be0ebadb0d86215b61b55c04a01d27cffb131b4a070.png" }
+      };
+      GIFT_IDS = ["gift_patron", "gift_champion", "gift_luminary", "gift_icon", "gift_hero", "gift_legendary"];
+      GIFT_TIER_NAMES = ["Patron", "Champion", "Luminary", "Icon", "Hero", "Legend"];
+      NITRO_LEVELS = [
+        { label: "Nitro (0 months)", icon: "https://cdn.discordapp.com/badge-icons/2ba85e8026a8614b640c2837bcdfe21b.png" },
+        { label: "Bronze (1 month)", icon: "https://cdn.discordapp.com/badge-icons/4f33c4a9c64ce221936bd256c356f91f.png" },
+        { label: "Silver (3 months)", icon: "https://cdn.discordapp.com/badge-icons/4514fab914bdbfb4ad2fa23df76121a6.png" },
+        { label: "Gold (6 months)", icon: "https://cdn.discordapp.com/badge-icons/2895086c18d5531d499862e41d1155a6.png" },
+        { label: "Platinum (12 months)", icon: "https://cdn.discordapp.com/badge-icons/0334688279c8359120922938dcb1d6f8.png" },
+        { label: "Diamond (24 months)", icon: "https://cdn.discordapp.com/badge-icons/0d61871f72bb9a33a7ae568c1fb4f20a.png" },
+        { label: "Emerald (36 months)", icon: "https://cdn.discordapp.com/badge-icons/11e2d339068b55d3a506cff34d3780f3.png" },
+        { label: "Ruby (60 months)", icon: "https://cdn.discordapp.com/badge-icons/cd5e2cfd9d7f27a8cdcd3e8a8d5dc9f4.png" },
+        { label: "Opal (72 months)", icon: "https://cdn.discordapp.com/badge-icons/5b154df19c53dce2af92c9b61e6be5e2.png" }
+      ];
+      NITRO_LEVEL_MONTHS = [0, 1, 3, 6, 12, 24, 36, 60, 72];
+      BOOST_LABELS = [
+        "1 Month",
+        "2 Months",
+        "3 Months",
+        "6 Months",
+        "9 Months",
+        "12 Months",
+        "15 Months",
+        "18 Months",
+        "24 Months"
+      ];
+      BOOST_MONTHS = [1, 2, 3, 6, 9, 12, 15, 18, 24];
+      BOOST_ICONS = [
+        "https://cdn.discordapp.com/badge-icons/51040c70d4f20a921ad6674ff86fc95c.png",
+        "https://cdn.discordapp.com/badge-icons/0e4080d1d333bc7ad29ef6528b6f2fb7.png",
+        "https://cdn.discordapp.com/badge-icons/72bed924410c304dbe3d00a6e593ff59.png",
+        "https://cdn.discordapp.com/badge-icons/df199d2050d3ed4ebf84d64ae83989f8.png",
+        "https://cdn.discordapp.com/badge-icons/996b3e870e8a22ce519b3a50e6bdd52f.png",
+        "https://cdn.discordapp.com/badge-icons/991c9f39ee33d7537d9f408c3e53141e.png",
+        "https://cdn.discordapp.com/badge-icons/cb3ae83c15e970e8f3d410bc62cb8b99.png",
+        "https://cdn.discordapp.com/badge-icons/7142225d31238f6387d9f09efaa02759.png",
+        "https://cdn.discordapp.com/badge-icons/ec92202290b48d0879b7413d2dde3bab.png"
+      ];
+      TIERED_BADGES = [
+        {
+          key: "account_age",
+          label: "Account Age",
+          tiers: [
+            { label: "Seed", icon: "https://cdn.discordapp.com/assets/content/8da9339b9d405f0194947e607c839b1bd43436211e5bf07fe7f4ce005578e9e4.png" },
+            { label: "Sprout", icon: "https://cdn.discordapp.com/assets/content/f12847ebadd9022c3d67e5b31b5f3608e1ff48a222528fb6059e0fd310fc71b7.png" },
+            { label: "Sapling", icon: "https://cdn.discordapp.com/assets/content/dccc28b53d39406e65e76541d6b940b23a9d31ef418100d77d6eb30c4adb9098.png" },
+            { label: "Bud", icon: "https://cdn.discordapp.com/assets/content/7c0a10981060861722c0216fd6c01a9fd8b10accbd3d6a04dcde275896e82e8b.png" },
+            { label: "Blossom", icon: "https://cdn.discordapp.com/assets/content/52c374af536a4621a65503b4350f7459e3d00f3ed4e3b941c3902c0d9af45f4a.png" },
+            { label: "Redwood", icon: "https://cdn.discordapp.com/assets/content/8041acaf604df1ace1ad2a12fd020513e50dfdd09899dc2e455e622d41c91000.png" },
+            { label: "Sequoia", icon: "https://cdn.discordapp.com/assets/content/7c5a1b1ce27181145c7e37bf6ad323353c14e8db201cfa3cb336292ad9a5d03d.png" },
+            { label: "Bristlecone", icon: "https://cdn.discordapp.com/assets/content/53b3a2b4307df9dfc05a4c9da977baa4a6fd822f5a3d24843f949d1c93398322.png" },
+            { label: "Stromatolite", icon: "https://cdn.discordapp.com/assets/content/d30993594816cc6035041941291dc7a5862e55676ce85eef91f89fd0c59f2931.png" },
+            { label: "Primordial", icon: "https://cdn.discordapp.com/assets/content/1930d04a8a1d0aba6f97b19b7e7b87158ab154ebffd5468d6ada66671285968b.png" }
+          ]
+        },
+        {
+          key: "streaming",
+          label: "Streaming",
+          tiers: [
+            { label: "Newcomer", icon: "https://cdn.discordapp.com/assets/content/571a6f607289dfc034d5735ea020bb53f29e9d53dcc54ee852f9f070538ff73a.png" },
+            { label: "Fledgling", icon: "https://cdn.discordapp.com/assets/content/3e1ec0a72ca812e53ecd53d55c18c2d9765cc89eee08b1e74f7e0bdbfe2e96a2.png" },
+            { label: "Breakout", icon: "https://cdn.discordapp.com/assets/content/443707ffced738635bb0ee5c054544c67ec9dfab63b03e661bc1295d5399cac7.png" },
+            { label: "Standout", icon: "https://cdn.discordapp.com/assets/content/522de4edcb75e0544633b9ccb55c58d672c4a2fa70a81231bd42bb56cd6555bd.png" },
+            { label: "Trendsetter", icon: "https://cdn.discordapp.com/assets/content/9482ad3a1104986a4cce2979291c733eca0707f6218ddfb6ff36e32e3fd709e9.png" },
+            { label: "Headliner", icon: "https://cdn.discordapp.com/assets/content/2cf2a4ab39800a963efdb900b823dc8ccb23464434f3e11d329851ae566cac22.png" },
+            { label: "Star", icon: "https://cdn.discordapp.com/assets/content/20e0b4ff7fc63681efe95082a69f9bfe7259f1485fa6fa6cebaf709336f42b90.png" },
+            { label: "Sensation", icon: "https://cdn.discordapp.com/assets/content/7ceb7fc55dba1fd4c4c5a9acd8345e3b74bca789bf8503445f3bf89109ae47a4.png" },
+            { label: "Visionary", icon: "https://cdn.discordapp.com/assets/content/5fbabf24366e08c5f7a56219d7d39f29c41034b5bd091573600f07a904af0035.png" },
+            { label: "Phenomenon", icon: "https://cdn.discordapp.com/assets/content/dd20ac476f0bb7ea9a553abc699c0d6b9854a3f802187e3bf9bf2e45c37a766a.png" }
+          ]
+        },
+        {
+          key: "game_time",
+          label: "Game Time",
+          tiers: [
+            { label: "Casual", icon: "https://cdn.discordapp.com/assets/content/c2844b37da74241525c1001c2ae5dd2719beb0095af8f88dcb35a37ceb0e1892.png" },
+            { label: "Recreational", icon: "https://cdn.discordapp.com/assets/content/157b789531c602542070e680c410d74275e796b6c45cd717292f6d2a59593972.png" },
+            { label: "Dedicated", icon: "https://cdn.discordapp.com/assets/content/d6ab0696aae97fca8e6b2b88d4117f09f9ea895d4f0cebee770564369ff06873.png" },
+            { label: "Committed", icon: "https://cdn.discordapp.com/assets/content/cc1edd8d955872cd9fbd9bafec80c973287817560d0895587686e3e1671a698e.png" },
+            { label: "Serious", icon: "https://cdn.discordapp.com/assets/content/4039caeef586467d50939f3154f87828645d6f1bd699b8f0c1da686b02cefe68.png" },
+            { label: "Devoted", icon: "https://cdn.discordapp.com/assets/content/3d39b6cef7f00fe9e2d51f229034650b900481823af05d09e6537e912de30301.png" },
+            { label: "Seasoned", icon: "https://cdn.discordapp.com/assets/content/46512ce94203c84d7919904acfbd07fc5a8316010a610b8fd6a1cc937e5ac75e.png" },
+            { label: "Ironclad", icon: "https://cdn.discordapp.com/assets/content/9bff716e6bae2ef42dc959bac05a0dfc480bf89484c111ed7fb4aa0332cb22d8.png" },
+            { label: "Unshakeable", icon: "https://cdn.discordapp.com/assets/content/1f51d59934543176d8b585c4e5a62d77ca3677c6e26ae4da74b1b639f9091b5e.png" },
+            { label: "Eternal", icon: "https://cdn.discordapp.com/assets/content/8a62ba720addf7584d3e7f82170104e6a2b35aea4aba5ffc7260cfd706f40c37.png" }
+          ]
+        },
+        {
+          key: "game_variety",
+          label: "Game Variety",
+          tiers: [
+            { label: "Sampler", icon: "https://cdn.discordapp.com/assets/content/cbd75cae9bca1c49b35eb0d9c189af4c8604b4f69a1de17ae550db9f03cbd371.png" },
+            { label: "Dabbler", icon: "https://cdn.discordapp.com/assets/content/c9fe2cefaf224c0fb73a5fe11476987930809fa307069deb8bbb2f0b99bac545.png" },
+            { label: "Enthusiast", icon: "https://cdn.discordapp.com/assets/content/e016406cec55df228f6e4e7ee9ec5ac10cf0ccd5037c5926da5c26c44e32d374.png" },
+            { label: "Ranger", icon: "https://cdn.discordapp.com/assets/content/7265bc6f9ff0a47962dafe01b6f9c8f75927392aaf48d48c3619d123d2b584f5.png" },
+            { label: "Explorer", icon: "https://cdn.discordapp.com/assets/content/ffd4938d41c57d27fec0f253a54756c40add56f761c5b1471b531d838e8669db.png" },
+            { label: "Adventurer", icon: "https://cdn.discordapp.com/assets/content/dcfdce8dfc254b6e8fa9cfba5dcd918f027e27554c3aa2403fe01eb319cf2194.png" },
+            { label: "Voyager", icon: "https://cdn.discordapp.com/assets/content/183d6521c3696b0b42f73dd9c319307490982a5dffdc34a923b760d82b20916a.png" },
+            { label: "Maverick", icon: "https://cdn.discordapp.com/assets/content/84d4695cdcbb350ad5385c06e87caf06835872135625a8bff6bac300af858412.png" },
+            { label: "Polymath", icon: "https://cdn.discordapp.com/assets/content/1d8d9e3254727d1a1c01b194f2d01ade4525dc8b85c39b877af09768eaf031be.png" },
+            { label: "Universalist", icon: "https://cdn.discordapp.com/assets/content/4731855cd51c1d45fd14dc088b80815ea0562a353b48db369092019fbcb44ec7.png" }
+          ]
+        }
+      ];
+      AVATAR_DECORATIONS = [
+        { id: "1144307957425778779", label: "Hearts" },
+        { id: "1144308196723408958", label: "Hearts Animated" },
+        { id: "1212569433839636530", label: "Lofi Cafe" },
+        { id: "1481387347642810480", label: "Winter" },
+        { id: "1343751617362661526", label: "Magic Orb" },
+        { id: "1373015260465987705", label: "Dragon" },
+        { id: "1333866045303423026", label: "Ghost" },
+        { id: "1144308439720394944", label: "Sakura Drift" },
+        { id: "1432550258126229565", label: "Neon" },
+        { id: "1462116613632426014", label: "Cyber City" },
+        { id: "1462116613682757888", label: "Retro" },
+        { id: "1144307629225672846", label: "Fire" },
+        { id: "1341506443718688768", label: "Void" },
+        { id: "1447654090640330763", label: "Celestial" },
+        { id: "1483857762890022923", label: "Snowy" },
+        { id: "1479561706672885811", label: "Ice" },
+        { id: "1212569856189407352", label: "Cozy" },
+        { id: "1485784028710830242", label: "New Year" },
+        { id: "1341506444150702080", label: "Abyss" },
+        { id: "1232071712695386162", label: "Spring" },
+        { id: "1220514048068812901", label: "Summer" },
+        { id: "1427463138634109026", label: "Autumn" },
+        { id: "1341506443865489408", label: "Darkness" },
+        { id: "1144003752978829455", label: "Flaming Sword" },
+        { id: "1144006094134456352", label: "Magical Potion" },
+        { id: "1144046002110738634", label: "Fairy Sprites" },
+        { id: "1144048390594908212", label: "Wizard's Staff" },
+        { id: "1144048977138946230", label: "Glowing Runes" },
+        { id: "1144049316009353338", label: "Defensive Shield" },
+        { id: "1144049603109470370", label: "Skull Medallion" },
+        { id: "1144049924397334651", label: "Treasure and Key" },
+        { id: "1207047014769234001", label: "Fire Element" },
+        { id: "1207047597294886923", label: "Water" },
+        { id: "1207047808838799410", label: "Air" },
+        { id: "1207048049571139584", label: "Earth" },
+        { id: "1207048289610899526", label: "Lightning" },
+        { id: "1207048656289534022", label: "Balance" },
+        { id: "1232070870093008937", label: "Stardust" },
+        { id: "1232071157746765906", label: "Black Hole" },
+        { id: "1232071712695386162", label: "Constellations" },
+        { id: "1232072121950146560", label: "Solar Orbit" },
+        { id: "1232072520249643028", label: "UFO" },
+        { id: "1232072859485208687", label: "Astronaut Helmet" },
+        { id: "1197344326133502032", label: "Glitch" },
+        { id: "1197344396983664670", label: "Cybernetic" },
+        { id: "1197344575832981605", label: "Digital Sunrise" },
+        { id: "1197344636558114986", label: "Implant" }
+      ];
+      CollectibleType = {
+        AVATAR_DECORATION: 0,
+        PROFILE_EFFECT: 1,
+        NAMEPLATE: 2,
+        PROFILE_FRAME: 3
+      };
+    }
+  });
+
+  // src/connections.ts
+  function platformOf(type) {
+    return CONNECTION_PLATFORMS.find((p) => p.type === type) ?? { type, label: type, placeholder: "" };
+  }
+  function connectionId(type) {
+    if (typeof crypto !== "undefined" && "randomUUID" in crypto)
+      return `${type}-${crypto.randomUUID()}`;
+    return `${type}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  }
+  function isSafeConnectionUrl(value) {
+    if (value.length > 2048)
+      return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+  function fromUrl(raw) {
+    const value = raw.trim();
+    if (!value || value.length > 2048)
+      return null;
+    if (/^https?:\/\/\S+\.\S/i.test(value))
+      return value;
+    if (/^www\.\S+\.\S/i.test(value))
+      return `https://${value}`;
+    if (/^[^\s/?#]+\.[^\s/?#]+\//.test(value))
+      return `https://${value}`;
+    return null;
+  }
+  function youtubeUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    if (/^UC[\w-]{22}$/.test(value))
+      return `https://www.youtube.com/channel/${encode(value)}`;
+    return `https://www.youtube.com/@${encode(stripAt(value))}`;
+  }
+  function spotifyUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    return `https://open.spotify.com/user/${encode(value.replace(/^spotify:user:/i, ""))}`;
+  }
+  function steamUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    if (/^\d{17}$/.test(value))
+      return `https://steamcommunity.com/profiles/${value}`;
+    return `https://steamcommunity.com/id/${encode(stripSlashes(value))}`;
+  }
+  function robloxUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    if (/^\d{5,17}$/.test(value))
+      return `https://www.roblox.com/users/${value}/profile`;
+    return `https://www.roblox.com/users/profile?username=${encode(value)}`;
+  }
+  function blueskyUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    const id = stripAt(value);
+    return `https://bsky.app/profile/${encode(id).replace(/%3A/gi, ":")}`;
+  }
+  function mastodonUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    let match = /^@?([^@\s/]+)@([^@\s/]+)$/.exec(value);
+    if (match)
+      return `https://${match[2]}/@${encode(match[1])}`;
+    match = /^([^@\s/]+)\/@?([^@\s/]+)$/.exec(value);
+    if (match)
+      return `https://${match[1]}/@${encode(match[2])}`;
+    return "";
+  }
+  function redditUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    const name = stripAt(value).replace(/^\/?u\//i, "").replace(/^\/?user\//i, "").replace(/^\/+|\/+$/g, "");
+    return `https://www.reddit.com/user/${encode(name)}`;
+  }
+  function domainUrl(raw) {
+    const value = raw.trim();
+    if (/^https?:\/\/\S+\.\S/i.test(value))
+      return value;
+    if (/^https?:\/\//i.test(value))
+      return "";
+    const cleaned = value.replace(/^\/+/, "");
+    if (!cleaned)
+      return "";
+    return `https://${cleaned}${cleaned.includes("/") ? "" : "/"}`;
+  }
+  function epicUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    if (/^[0-9a-f]{32}$/i.test(value))
+      return `https://store.epicgames.com/u/${value}`;
+    return "";
+  }
+  function riotSearchUrl(raw) {
+    const value = raw.trim();
+    const url = fromUrl(value);
+    if (url)
+      return url;
+    if (!value)
+      return "";
+    return `https://www.op.gg/summoners/search?q=${encode(value)}`;
+  }
+  function connectionUrl(connection) {
+    const override = connection.url?.trim();
+    if (override && isSafeConnectionUrl(override))
+      return override;
+    const raw = connection.accountId?.trim() || connection.name?.trim();
+    if (!raw)
+      return "";
+    switch (connection.type) {
+      case "bluesky":
+        return blueskyUrl(raw);
+      case "bungie":
+        return fromUrl(raw) ?? `https://www.bungie.net/en/Search?q=${encode(raw)}`;
+      case "crunchyroll":
+        return fromUrl(raw) ?? `https://www.crunchyroll.com/user/${encode(raw)}`;
+      case "domain":
+        return domainUrl(raw);
+      case "ebay":
+        return fromUrl(raw) ?? `https://www.ebay.com/usr/${encode(stripAt(raw))}`;
+      case "epicgames":
+        return epicUrl(raw);
+      case "facebook":
+        return fromUrl(raw) ?? `https://www.facebook.com/${encode(stripAt(raw))}`;
+      case "github":
+        return fromUrl(raw) ?? `https://github.com/${encode(stripAt(raw))}`;
+      case "instagram":
+        return fromUrl(raw) ?? `https://www.instagram.com/${encode(stripAt(raw))}`;
+      case "leagueoflegends":
+      case "riotgames":
+        return riotSearchUrl(raw);
+      case "mastodon":
+        return mastodonUrl(raw);
+      case "paypal":
+        return fromUrl(raw) ?? `https://www.paypal.me/${encode(raw)}`;
+      case "playstation":
+        return fromUrl(raw) ?? `https://profile.playstation.com/${encode(stripAt(raw))}`;
+      case "reddit":
+        return redditUrl(raw);
+      case "roblox":
+        return robloxUrl(raw);
+      case "spotify":
+        return spotifyUrl(raw);
+      case "steam":
+        return steamUrl(raw);
+      case "tiktok":
+        return fromUrl(raw) ?? `https://www.tiktok.com/@${encode(stripAt(raw))}`;
+      case "twitch":
+        return fromUrl(raw) ?? `https://www.twitch.tv/${encode(stripAt(raw))}`;
+      case "twitter":
+        return fromUrl(raw) ?? `https://x.com/${encode(stripAt(raw))}`;
+      case "xbox":
+        return fromUrl(raw) ?? `https://account.xbox.com/en-us/profile?gamertag=${encode(raw)}`;
+      case "youtube":
+        return youtubeUrl(raw);
+      default:
+        return "";
+    }
+  }
+  function buildConnectedAccounts(data, existing) {
+    const connections = Array.isArray(data.connections) ? data.connections.filter((c) => c.enabled && CONNECTION_TYPES.has(c.type)) : [];
+    const hideReal = data.hideRealConnections === true;
+    if (!connections.length && !hideReal)
+      return null;
+    const real = hideReal ? [] : Array.isArray(existing) ? existing.filter((connection) => !connection?.__cpFake && !connection?.metadata?.__cpFake) : [];
+    const usedIds = /* @__PURE__ */ new Set();
+    for (const connection of real) {
+      if (connection && typeof connection === "object" && typeof connection.id === "string")
+        usedIds.add(connection.id);
+    }
+    return [
+      ...real,
+      ...connections.map((connection) => {
+        const accountId = connection.accountId?.trim() || connection.name?.trim();
+        const baseId = accountId || connection.id;
+        let id = baseId;
+        for (let n = 2; usedIds.has(id); n++)
+          id = `${baseId}-${n}`;
+        usedIds.add(id);
+        const url = connectionUrl(connection);
+        return {
+          __cpFake: true,
+          type: connection.type,
+          id,
+          name: connection.name?.trim() || platformOf(connection.type).label,
+          verified: connection.verified === true,
+          visibility: 1,
+          showActivity: false,
+          show_activity: false,
+          friendSync: false,
+          friend_sync: false,
+          metadataVisibility: 0,
+          metadata_visibility: 0,
+          twoWayLink: false,
+          two_way_link: false,
+          metadata: { __cpFake: true, ...url ? { __cpUrl: url } : {} },
+          ...url ? { url } : {}
+        };
+      })
+    ];
+  }
+  function installConnectionLinkPatch() {
+    if (attempted)
+      return;
+    try {
+      if (!platforms?.get)
+        return;
+      let found2 = false;
+      for (const type of LINK_PATCH_TYPES) {
+        try {
+          const platform = platforms.get(type);
+          if (!platform)
+            continue;
+          found2 = true;
+          if (platform.__cpLinkPatched)
+            continue;
+          const original = platform.getPlatformUserUrl;
+          platform.getPlatformUserUrl = function(connection) {
+            const url = typeof connection?.url === "string" ? connection.url : connection?.metadata?.__cpUrl;
+            if (typeof url === "string" && url)
+              return url;
+            if (connection?.__cpFake || connection?.metadata?.__cpFake)
+              return void 0;
+            return typeof original === "function" ? original.call(this, connection) : void 0;
+          };
+          platform.__cpLinkPatched = true;
+        } catch {
+        }
+      }
+      if (found2)
+        attempted = true;
+    } catch {
+    }
+  }
+  var MAX_CONNECTIONS, CONNECTION_PLATFORMS, CONNECTION_TYPES, encode, stripAt, stripSlashes, LINK_PATCH_TYPES, platforms, attempted;
+  var init_connections = __esm({
+    "src/connections.ts"() {
+      "use strict";
+      MAX_CONNECTIONS = 20;
+      CONNECTION_PLATFORMS = [
+        { type: "battlenet", label: "Battle.net", placeholder: "Name#1234" },
+        { type: "bluesky", label: "Bluesky", placeholder: "name.bsky.social" },
+        { type: "bungie", label: "Bungie.net", placeholder: "Name#1234" },
+        { type: "crunchyroll", label: "Crunchyroll", placeholder: "username" },
+        { type: "domain", label: "Domain", placeholder: "example.com" },
+        { type: "ebay", label: "eBay", placeholder: "username" },
+        { type: "epicgames", label: "Epic Games", placeholder: "32-character account ID or URL" },
+        { type: "facebook", label: "Facebook", placeholder: "username" },
+        { type: "github", label: "GitHub", placeholder: "username" },
+        { type: "instagram", label: "Instagram", placeholder: "username" },
+        { type: "leagueoflegends", label: "League of Legends", placeholder: "Name#TAG" },
+        { type: "mastodon", label: "Mastodon", placeholder: "@user@instance" },
+        { type: "paypal", label: "PayPal", placeholder: "username" },
+        { type: "playstation", label: "PlayStation", placeholder: "Online ID" },
+        { type: "reddit", label: "Reddit", placeholder: "username" },
+        { type: "riotgames", label: "Riot Games", placeholder: "Name#TAG" },
+        { type: "roblox", label: "Roblox", placeholder: "username or ID" },
+        { type: "spotify", label: "Spotify", placeholder: "username or URL" },
+        { type: "steam", label: "Steam", placeholder: "vanity or 64-bit ID" },
+        { type: "tiktok", label: "TikTok", placeholder: "username" },
+        { type: "twitch", label: "Twitch", placeholder: "username" },
+        { type: "twitter", label: "X (Twitter)", placeholder: "username" },
+        { type: "xbox", label: "Xbox", placeholder: "gamertag" },
+        { type: "youtube", label: "YouTube", placeholder: "@handle, channel ID, or URL" }
+      ];
+      CONNECTION_TYPES = new Set(CONNECTION_PLATFORMS.map((p) => p.type));
+      encode = (value) => encodeURIComponent(value);
+      stripAt = (value) => value.trim().replace(/^@+/, "");
+      stripSlashes = (value) => value.trim().replace(/^\/+|\/+$/g, "");
+      LINK_PATCH_TYPES = [...CONNECTION_TYPES, "twitter_legacy"];
+      platforms = (() => {
+        try {
+          const registry = props("isSupported", "getByUrl");
+          return registry;
+        } catch {
+          return void 0;
+        }
+      })();
+      attempted = false;
+    }
+  });
+
+  // src/tagEngine.ts
+  var tagEngine_exports = {};
+  __export(tagEngine_exports, {
+    buildFakePrimaryGuild: () => buildFakePrimaryGuild,
+    getFakeTag: () => getFakeTag,
+    setFakeTag: () => setFakeTag,
+    startTagEngine: () => startTagEngine
+  });
+  function setFakeTag(next) {
+    const changed = current.tag !== next?.tag || current.badge !== next?.badge || current.guildId !== next?.guildId;
+    current = next ?? {};
+    if (changed)
+      notifyUpdate();
+  }
+  function getFakeTag() {
+    return current;
+  }
+  function buildFakePrimaryGuild() {
+    const tag = (current.tag ?? "").trim();
+    if (!tag)
+      return null;
+    const guildId = (current.guildId ?? "").trim();
+    return {
+      tag: tag.slice(0, 5).toUpperCase(),
+      badge: (current.badge ?? "").trim() || null,
+      identityEnabled: true,
+      // Where the tag click leads. An empty id hides the click instead of sending you somewhere that doesn't exist
+      identityGuildId: /^\d{5,25}$/.test(guildId) ? guildId : "0",
+      id: /^\d{5,25}$/.test(guildId) ? guildId : "0"
+    };
+  }
+  function wrapUser(user) {
+    const fake = buildFakePrimaryGuild();
+    if (!fake)
+      return user;
+    const fakeKey = `${fake.tag}\0${fake.badge ?? ""}\0${fake.identityGuildId}`;
+    if (user === lastSourceUser && fakeKey === lastFakeKey)
+      return lastWrappedUser;
+    const wrapped = Object.create(Object.getPrototypeOf(user));
+    for (const key of Object.getOwnPropertyNames(user)) {
+      const desc = Object.getOwnPropertyDescriptor(user, key);
+      if (desc)
+        Object.defineProperty(wrapped, key, desc);
+    }
+    wrapped.primaryGuild = fake;
+    lastSourceUser = user;
+    lastFakeKey = fakeKey;
+    lastWrappedUser = wrapped;
+    return wrapped;
+  }
+  function notifyUpdate() {
+    try {
+      const me = store("UserStore")?.getCurrentUser?.();
+      if (me)
+        dispatcher().dispatch({ type: "USER_UPDATE", user: me });
+    } catch {
+    }
+  }
+  function startTagEngine() {
+    if (started)
+      return () => {
+      };
+    started = true;
+    const users = store("UserStore");
+    if (typeof users?.getCurrentUser === "function") {
+      unpatches.push(v.patcher.after("getCurrentUser", users, (_args, user) => {
+        if (!user || user.__cp_isClone)
+          return wrapUser(user);
+        return wrapUser(user);
+      }));
+    }
+    if (typeof users?.getUser === "function") {
+      unpatches.push(v.patcher.after("getUser", users, ([id], user) => {
+        if (!user || id !== myId2())
+          return user;
+        return wrapUser(user);
+      }));
+    }
+    notifyUpdate();
+    return () => {
+      started = false;
+      for (const off of unpatches.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+      lastSourceUser = null;
+      lastWrappedUser = null;
+      notifyUpdate();
+    };
+  }
+  var current, lastSourceUser, lastFakeKey, lastWrappedUser, unpatches, started;
+  var init_tagEngine = __esm({
+    "src/tagEngine.ts"() {
+      "use strict";
+      init_v();
+      init_v();
+      current = {};
+      lastSourceUser = null;
+      lastFakeKey = "";
+      lastWrappedUser = null;
+      unpatches = [];
+      started = false;
+    }
+  });
+
+  // src/store.ts
+  var store_exports = {};
+  __export(store_exports, {
+    accountData: () => accountData,
+    bumpDataVersion: () => bumpDataVersion,
+    currentSharable: () => currentSharable,
+    dataVersion: () => dataVersion,
+    getProfileDataFor: () => getProfileDataFor,
+    isSavedHere: () => isSavedHere,
+    layoutOf: () => layoutOf,
+    loadSaved: () => loadSaved,
+    presetsOf: () => presetsOf,
+    repair: () => repair,
+    resetAccount: () => resetAccount,
+    saveAccount: () => saveAccount,
+    saveLayout: () => saveLayout2,
+    saved: () => saved,
+    setChangeHandler: () => setChangeHandler,
+    setPresets: () => setPresets,
+    setSharedProfiles: () => setSharedProfiles,
+    syncFromStorage: () => syncFromStorage
+  });
+  function setChangeHandler(handler) {
+    onChange = handler;
+  }
+  function syncFromStorage() {
+    accounts = plain(saved.accounts ?? {});
+    enabled = plain(saved.enabled ?? {});
+    version++;
+  }
+  async function loadSaved() {
+    const storage = await v.plugin.storage;
+    const mine = storage.customProfile;
+    saved.accounts = mine?.accounts && typeof mine.accounts === "object" ? mine.accounts : {};
+    saved.enabled = mine?.enabled && typeof mine.enabled === "object" ? mine.enabled : {};
+    saved.presets = mine?.presets && typeof mine.presets === "object" ? mine.presets : {};
+    saved.layouts = mine?.layouts && typeof mine.layouts === "object" ? mine.layouts : {};
+    syncFromStorage();
+  }
+  function persist() {
+    const storage = v.plugin.storage;
+    storage.customProfile = {
+      accounts: plain(saved.accounts),
+      enabled: plain(saved.enabled),
+      presets: plain(saved.presets),
+      layouts: plain(saved.layouts)
+    };
+  }
+  function setSharedProfiles(resolver) {
+    sharedProfileOf = resolver;
+  }
+  function bumpDataVersion() {
+    version++;
+  }
+  function getProfileDataFor(userId) {
+    if (!userId)
+      return null;
+    if (enabled[userId]) {
+      const data = accounts[userId];
+      return hasAnyCustomData(data) ? data : null;
+    }
+    if (userId === myId())
+      return null;
+    return sharedProfileOf(userId);
+  }
+  function currentSharable() {
+    const id = myId();
+    if (!id)
+      return null;
+    return { id, data: enabled[id] && hasAnyCustomData(accounts[id]) ? plain(accounts[id]) : null };
+  }
+  function saveAccount(id, data) {
+    saved.accounts = { ...plain(saved.accounts ?? {}), [id]: plain(data) };
+    saved.enabled = { ...plain(saved.enabled ?? {}), [id]: true };
+    persist();
+    syncFromStorage();
+    onChange();
+  }
+  function resetAccount(id) {
+    const nextAccounts = plain(saved.accounts ?? {});
+    const nextEnabled = plain(saved.enabled ?? {});
+    delete nextAccounts[id];
+    delete nextEnabled[id];
+    saved.accounts = nextAccounts;
+    saved.enabled = nextEnabled;
+    persist();
+    syncFromStorage();
+    onChange();
+  }
+  function repair() {
+    syncFromStorage();
+    onChange();
+  }
+  function setPresets(id, list) {
+    saved.presets = { ...plain(saved.presets ?? {}), [id]: plain(list) };
+    persist();
+  }
+  function saveLayout2(id, layout2) {
+    saved.layouts = { ...plain(saved.layouts ?? {}), [id]: plain(layout2) };
+    persist();
+  }
+  var EMPTY, saved, plain, accounts, enabled, version, onChange, dataVersion, sharedProfileOf, isSavedHere, accountData, presetsOf, layoutOf;
+  var init_store = __esm({
+    "src/store.ts"() {
+      "use strict";
+      init_data();
+      EMPTY = { accounts: {}, enabled: {}, presets: {}, layouts: {} };
+      saved = { ...EMPTY };
+      plain = (value) => JSON.parse(JSON.stringify(value ?? {}));
+      accounts = {};
+      enabled = {};
+      version = 0;
+      onChange = () => {
+      };
+      dataVersion = () => version;
+      sharedProfileOf = () => null;
+      isSavedHere = (userId) => !!userId && !!enabled[userId];
+      accountData = (id) => plain(accounts[id] ?? {});
+      presetsOf = (id) => plain(saved.presets?.[id] ?? []);
+      layoutOf = (id) => id && plain(saved.layouts?.[id]) || {};
+    }
+  });
+
+  // src/serverEngine.ts
+  var serverEngine_exports = {};
+  __export(serverEngine_exports, {
+    cleanLarp: () => cleanLarp,
+    editableGuilds: () => editableGuilds,
+    forgetRemoteGuild: () => forgetRemoteGuild,
+    getServerLarps: () => getServerLarps,
+    hasLarp: () => hasLarp,
+    isRemoteGuild: () => isRemoteGuild,
+    refresh: () => refresh,
+    resolveGuild: () => resolveGuild,
+    setLarp: () => setLarp,
+    setServerLarps: () => setServerLarps,
+    startServerEngine: () => startServerEngine,
+    toCount: () => toCount
+  });
+  function cleanLarp(merged) {
+    return {
+      partner: merged.partner || void 0,
+      verified: merged.verified || void 0,
+      boostLevel: merged.boostLevel,
+      boostCount: merged.boostCount,
+      name: merged.name,
+      iconUrl: merged.iconUrl,
+      bannerUrl: merged.bannerUrl,
+      members: merged.members,
+      online: merged.online
+    };
+  }
+  function setServerLarps(next) {
+    looks = { ...next };
+    larpVersion++;
+    if (syncing)
+      syncing();
+    refresh();
+  }
+  function getServerLarps() {
+    return looks;
+  }
+  function setLarp(guildId, change) {
+    if (!SNOWFLAKE.test(guildId))
+      return looks;
+    const entry = cleanLarp({ ...looks[guildId], ...change });
+    const servers = { ...looks };
+    if (hasLarp(entry))
+      servers[guildId] = entry;
+    else
+      delete servers[guildId];
+    looks = servers;
+    larpVersion++;
+    refresh();
+    return servers;
+  }
+  function displayGuild(source) {
+    try {
+      if (!source || typeof source !== "object")
+        return source;
+      const real = originalGuild(source);
+      const larp = larpFor(real.id);
+      if (!larp)
+        return source;
+      const hit = guildCache.get(real);
+      if (hit?.version === larpVersion)
+        return hit.value;
+      const overrides = {};
+      const features = featuresWith(real.features, larp);
+      if (features !== real.features)
+        overrides.features = features;
+      if (larp.boostLevel != null)
+        overrides.premiumTier = larp.boostLevel;
+      if (larp.boostCount != null) {
+        overrides.premiumSubscriberCount = larp.boostCount;
+        overrides.premiumSubscriptionCount = larp.boostCount;
+      }
+      if (larp.name)
+        overrides.name = larp.name;
+      if (larp.iconUrl)
+        overrides.icon = LARP_GUILD_HASH;
+      if (larp.bannerUrl)
+        overrides.banner = LARP_GUILD_HASH;
+      if (larp.members != null) {
+        overrides.approximateMemberCount = larp.members;
+        overrides.approximate_member_count = larp.members;
+        overrides.memberCount = larp.members;
+        overrides.member_count = larp.members;
+      }
+      if (larp.online != null) {
+        overrides.approximatePresenceCount = larp.online;
+        overrides.approximate_presence_count = larp.online;
+        overrides.presenceCount = larp.online;
+        overrides.presence_count = larp.online;
+      }
+      if (!Object.keys(overrides).length)
+        return source;
+      const value = Object.assign(Object.create(Object.getPrototypeOf(real)), real, overrides);
+      Object.defineProperty(value, ORIGINAL, { value: real, enumerable: false });
+      guildCache.set(real, { version: larpVersion, value });
+      return value;
+    } catch {
+      return source;
+    }
+  }
+  function displayRecord(record) {
+    try {
+      if (!record || typeof record !== "object" || !Object.keys(looks).length)
+        return record;
+      return keepValue(recordCache, record, () => {
+        const out = {};
+        for (const [id, guild] of Object.entries(record))
+          out[id] = displayGuild(originalGuild(guild));
+        return out;
+      });
+    } catch {
+      return record;
+    }
+  }
+  function displayList(list) {
+    try {
+      if (!Array.isArray(list) || !Object.keys(looks).length)
+        return list;
+      return keepValue(listCache, list, () => list.map((guild) => displayGuild(originalGuild(guild))));
+    } catch {
+      return list;
+    }
+  }
+  function profileOverrides(profile, larp) {
+    const out = {};
+    const features = featuresWith(profile?.features, larp);
+    if (features !== profile?.features)
+      out.features = features;
+    if (larp.boostLevel != null) {
+      out.premiumTier = larp.boostLevel;
+      out.premium_tier = larp.boostLevel;
+    }
+    if (larp.boostCount != null) {
+      out.premiumSubscriberCount = larp.boostCount;
+      out.premium_subscription_count = larp.boostCount;
+      out.premiumSubscriptionCount = larp.boostCount;
+    }
+    if (larp.name)
+      out.name = larp.name;
+    if (larp.iconUrl)
+      out.icon = LARP_GUILD_HASH;
+    if (larp.bannerUrl)
+      out.banner = LARP_GUILD_HASH;
+    if (larp.members != null) {
+      out.memberCount = larp.members;
+      out.member_count = larp.members;
+    }
+    if (larp.online != null) {
+      out.onlineCount = larp.online;
+      out.online_count = larp.online;
+    }
+    return out;
+  }
+  function displayProfile(profile, guildId) {
+    try {
+      const larp = larpFor(guildId);
+      if (!larp)
+        return profile;
+      const overrides = profileOverrides(profile, larp);
+      if (!Object.keys(overrides).length)
+        return profile;
+      if (!profile || typeof profile !== "object") {
+        const cached = bareProfileCache.get(guildId);
+        if (cached?.version === larpVersion)
+          return cached.value;
+        const value = { ...overrides };
+        bareProfileCache.set(guildId, { version: larpVersion, value });
+        return value;
+      }
+      return keepValue(profileCache, profile, () => ({ ...profile, ...overrides }));
+    } catch {
+      return profile;
+    }
+  }
+  function displayInvite(invite) {
+    try {
+      const guildId = invite?.guild?.id;
+      const larp = larpFor(guildId);
+      if (!larp || !invite || typeof invite !== "object")
+        return invite;
+      return keepValue(inviteCache, invite, () => {
+        const out = { ...invite };
+        if (invite.guild && typeof invite.guild === "object")
+          out.guild = displayGuild(originalGuild(invite.guild));
+        if (larp.members != null)
+          out.approximate_member_count = larp.members;
+        if (larp.online != null)
+          out.approximate_presence_count = larp.online;
+        return out;
+      });
+    } catch {
+      return invite;
+    }
+  }
+  function displayMemberList(props_) {
+    try {
+      const guildId = props_?.guildId;
+      const larp = larpFor(guildId);
+      if (!larp || larp.members == null && larp.online == null)
+        return props_;
+      const groups = props_?.groups;
+      if (!Array.isArray(groups))
+        return props_;
+      return keepValue(memberListCache, props_, () => {
+        const counts = /* @__PURE__ */ new Map();
+        const onlineGroups = groups.filter((g) => g?.id !== "offline");
+        if (larp.online != null && groups.some((g) => g?.id === "online")) {
+          const underRoles = onlineGroups.filter((g) => g?.id !== "online").reduce((sum, g) => sum + (Number(g?.count) || 0), 0);
+          counts.set("online", Math.max(larp.online - underRoles, 0));
+        }
+        if (larp.members != null && groups.some((g) => g?.id === "offline")) {
+          const online = onlineGroups.reduce((sum, g) => sum + (counts.get(g?.id ?? "") ?? (Number(g?.count) || 0)), 0);
+          counts.set("offline", Math.max(larp.members - online, 0));
+        }
+        if (!counts.size)
+          return props_;
+        const fix = (item) => item && typeof item === "object" && counts.has(item.id) && typeof item.count === "number" ? { ...item, count: counts.get(item.id) } : item;
+        return {
+          ...props_,
+          groups: groups.map(fix),
+          rows: Array.isArray(props_.rows) ? props_.rows.map((row) => row?.type === "GROUP" ? fix(row) : row) : props_.rows
+        };
+      });
+    } catch {
+      return props_;
+    }
+  }
+  function toGuildLike(raw, guildId) {
+    return {
+      id: guildId,
+      name: raw?.name ?? `Server ${guildId}`,
+      icon: raw?.icon ?? null,
+      banner: raw?.banner ?? null,
+      splash: raw?.splash ?? null,
+      description: raw?.description ?? "",
+      features: new Set(Array.isArray(raw?.features) ? raw.features : []),
+      premiumTier: raw?.premium_tier ?? raw?.premiumTier ?? 0,
+      premiumSubscriberCount: raw?.premium_subscription_count ?? raw?.premiumSubscriberCount ?? 0,
+      approximateMemberCount: raw?.approximate_member_count ?? raw?.memberCount ?? 0,
+      approximatePresenceCount: raw?.approximate_presence_count ?? raw?.presenceCount ?? 0,
+      vanityUrlCode: raw?.vanity_url_code ?? null,
+      ownerId: raw?.owner_id ?? null,
+      acronym: acronymOf(raw?.name ?? ""),
+      roles: raw?.roles ?? [],
+      emojis: raw?.emojis ?? []
+    };
+  }
+  async function resolveGuild(guildId) {
+    if (!SNOWFLAKE.test(guildId))
+      return null;
+    const joined = store("GuildStore")?.getGuild?.(guildId);
+    if (joined)
+      return originalGuild(joined);
+    const existing = remoteGuilds.get(guildId);
+    if (existing)
+      return existing;
+    const inFlight = remoteGuildFetches.get(guildId);
+    if (inFlight)
+      return inFlight;
+    const fetch = (async () => {
+      try {
+        const raw = await api("get", `/guilds/${guildId}/preview`);
+        const guild = toGuildLike(raw, guildId);
+        remoteGuilds.set(guildId, guild);
+        return guild;
+      } catch {
+      }
+      try {
+        const raw = await api("get", `/guilds/${guildId}?with_counts=true`);
+        const guild = toGuildLike(raw, guildId);
+        remoteGuilds.set(guildId, guild);
+        return guild;
+      } catch {
+      }
+      return null;
+    })();
+    remoteGuildFetches.set(guildId, fetch);
+    try {
+      return await fetch;
+    } finally {
+      remoteGuildFetches.delete(guildId);
+    }
+  }
+  function forgetRemoteGuild(guildId) {
+    remoteGuilds.delete(guildId);
+    const next = { ...looks };
+    delete next[guildId];
+    looks = next;
+    larpVersion++;
+    refresh();
+  }
+  function editableGuilds() {
+    const joined = Object.values(store("GuildStore")?.getGuilds?.() ?? {}).map(originalGuild);
+    const ids = new Set(joined.map((guild) => guild.id));
+    const remotes = [...remoteGuilds.values()].filter((guild) => !ids.has(guild.id));
+    return [...joined, ...remotes];
+  }
+  function guardGuildBody(body, guildId) {
+    const larp = larpFor(guildId);
+    if (!body || typeof body !== "object" || !larp)
+      return body;
+    const real = originalGuild(store("GuildStore")?.getGuild?.(guildId) ?? {});
+    const out = { ...body };
+    let changed = false;
+    if (larp.name && out.name === larp.name) {
+      out.name = real?.name;
+      changed = true;
+    }
+    for (const key of ["icon", "banner"]) {
+      if (out[key] === LARP_GUILD_HASH) {
+        out[key] = real?.[key] ?? null;
+        changed = true;
+      }
+    }
+    if (Array.isArray(out.features) && (larp.partner || larp.verified)) {
+      const realFeatures = real?.features instanceof Set ? real.features : new Set(Array.isArray(real?.features) ? real.features : []);
+      const filtered = out.features.filter((feature) => typeof feature !== "string" || !(feature === "VERIFIED" || feature === "PARTNERED") || realFeatures.has(feature));
+      if (filtered.length !== out.features.length) {
+        out.features = filtered;
+        changed = true;
+      }
+    }
+    return changed ? out : body;
+  }
+  function refresh() {
+    emitStores(["GuildStore", "GuildMemberCountStore", "GuildProfileStore", "InviteStore", "ChannelMemberStore"]);
+  }
+  function startServerEngine() {
+    if (started2)
+      return () => {
+      };
+    started2 = true;
+    syncing = () => {
+    };
+    const guilds = store("GuildStore");
+    if (typeof guilds?.getGuild !== "function") {
+      console.warn("[CustomProfile] Discord's server store wasn't found; server looks are off");
+      return () => {
+      };
+    }
+    wrap(guilds, "getGuild", ([id], guild) => {
+      if (guild)
+        return displayGuild(originalGuild(guild));
+      const remote = typeof id === "string" ? remoteGuilds.get(id) : void 0;
+      return remote ? displayGuild(remote) : guild;
+    });
+    wrap(guilds, "getGuilds", (_args, all) => displayRecord(all));
+    wrap(guilds, "getGuildsArray", (_args, all) => displayList(all));
+    const countStore = store("GuildMemberCountStore");
+    wrap(countStore, "getMemberCount", ([id], count) => larpFor(id)?.members ?? count);
+    wrap(countStore, "getOnlineCount", ([id], count) => larpFor(id)?.online ?? count);
+    wrap(countStore, "getMemberCounts", (_args, all) => {
+      if (!all || typeof all !== "object" || !Object.keys(looks).length)
+        return all;
+      const changed = Object.entries(looks).filter(([, larp]) => larp.members != null);
+      if (!changed.length)
+        return all;
+      return keepValue(memberCountsCache, all, () => {
+        const copy = { ...all };
+        for (const [id, larp] of changed)
+          copy[id] = larp.members;
+        return copy;
+      });
+    });
+    const profileStore = store("GuildProfileStore");
+    wrap(profileStore, "getProfile", ([id], profile) => displayProfile(profile, id));
+    const inviteStore = store("InviteStore");
+    wrap(inviteStore, "getInvite", (_args, invite) => displayInvite(invite));
+    wrap(inviteStore, "getInvites", (_args, invites) => Array.isArray(invites) ? invites.map(displayInvite) : invites);
+    const memberListStore = store("ChannelMemberStore");
+    wrap(memberListStore, "getProps", (_args, props_) => displayMemberList(props_));
+    const images = props2("getGuildIconURL");
+    for (const holder of /* @__PURE__ */ new Set([images, props2("getGuildBannerURL")])) {
+      if (!holder)
+        continue;
+      patchUrl(holder, "getGuildIconURL", false, (arg) => iconUrlOf(idOf(arg)));
+      patchUrl(holder, "getGuildIconSource", true, (arg) => iconUrlOf(idOf(arg)));
+      patchUrl(holder, "getGuildBannerURL", false, (arg) => bannerUrlOf(idOf(arg)));
+      patchUrl(holder, "getGuildBannerSource", true, (arg) => bannerUrlOf(idOf(arg)));
+    }
+    const mod = http();
+    for (const holder of new Set([mod, mod?.HTTP].filter((x) => x && typeof x === "object"))) {
+      if (typeof holder?.patch !== "function")
+        continue;
+      try {
+        const off = v2.patcher.instead("patch", holder, function(args, original) {
+          const [request] = args;
+          const id = typeof request === "object" ? guildTarget(request?.url) : void 0;
+          if (!id || !larpFor(id) || !request?.body || typeof request.body !== "object")
+            return original.apply(this, args);
+          return original.apply(this, [{ ...request, body: guardGuildBody(request.body, id) }, ...args.slice(1)]);
+        });
+        if (off)
+          unpatches3.push(off);
+      } catch (e) {
+        console.warn("[CustomProfile] Discord's server saves couldn't be watched", e);
+      }
+    }
+    refresh();
+    return () => {
+      started2 = false;
+      for (const off of unpatches3.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+      setTimeout(refresh, 0);
+    };
+  }
+  var MAX_COUNT, SNOWFLAKE, LARP_GUILD_HASH, hasLarp, toCount, looks, larpVersion, syncing, larpFor, guildCache, recordCache, listCache, profileCache, bareProfileCache, memberCountsCache, inviteCache, memberListCache, keepValue, featuresWith, ORIGINAL, originalGuild, idOf, iconUrlOf, bannerUrlOf, remoteGuilds, remoteGuildFetches, acronymOf, isRemoteGuild, guildTarget, unpatches3, started2, wrap, patchUrl;
+  var init_serverEngine = __esm({
+    "src/serverEngine.ts"() {
+      "use strict";
+      init_v();
+      MAX_COUNT = 99999999;
+      SNOWFLAKE = /^\d{17,20}$/;
+      LARP_GUILD_HASH = "a_larpcord";
+      hasLarp = (larp) => !!(larp && (larp.partner || larp.verified || larp.boostLevel != null || larp.boostCount != null || larp.name || larp.iconUrl || larp.bannerUrl || larp.members != null || larp.online != null));
+      toCount = (text2) => {
+        const digits = String(text2 ?? "").slice(0, 40).replace(/[^\d]/g, "");
+        return digits ? Math.min(Number(digits), MAX_COUNT) : void 0;
+      };
+      looks = {};
+      larpVersion = 0;
+      syncing = null;
+      larpFor = (id) => typeof id === "string" ? looks[id] : void 0;
+      guildCache = /* @__PURE__ */ new WeakMap();
+      recordCache = /* @__PURE__ */ new WeakMap();
+      listCache = /* @__PURE__ */ new WeakMap();
+      profileCache = /* @__PURE__ */ new WeakMap();
+      bareProfileCache = /* @__PURE__ */ new Map();
+      memberCountsCache = /* @__PURE__ */ new WeakMap();
+      inviteCache = /* @__PURE__ */ new WeakMap();
+      memberListCache = /* @__PURE__ */ new WeakMap();
+      keepValue = (cache2, source, make) => {
+        const hit = cache2.get(source);
+        if (hit?.version === larpVersion)
+          return hit.value;
+        const value = make();
+        cache2.set(source, { version: larpVersion, value });
+        return value;
+      };
+      featuresWith = (features, larp) => {
+        const extra = [];
+        if (larp.partner)
+          extra.push("PARTNERED");
+        if (larp.verified)
+          extra.push("VERIFIED");
+        if (!extra.length)
+          return features;
+        if (Array.isArray(features))
+          return [.../* @__PURE__ */ new Set([...features, ...extra])];
+        const base = features instanceof Set ? [...features] : [];
+        return /* @__PURE__ */ new Set([...base, ...extra]);
+      };
+      ORIGINAL = Symbol("larpOriginalGuild");
+      originalGuild = (guild) => guild?.[ORIGINAL] ?? guild;
+      idOf = (arg) => {
+        if (typeof arg === "string")
+          return arg;
+        return arg?.id ?? arg?.guildId ?? arg?.guild_id ?? arg?.guild?.id;
+      };
+      iconUrlOf = (id) => typeof id === "string" ? larpFor(id)?.iconUrl : void 0;
+      bannerUrlOf = (id) => typeof id === "string" ? larpFor(id)?.bannerUrl : void 0;
+      remoteGuilds = /* @__PURE__ */ new Map();
+      remoteGuildFetches = /* @__PURE__ */ new Map();
+      acronymOf = (name) => {
+        const letters = (name ?? "").split(/\s+/).map((word) => word[0]).filter(Boolean).join("");
+        return (letters || name || "?").slice(0, 2);
+      };
+      isRemoteGuild = (guildId) => remoteGuilds.has(guildId) && !store("GuildStore")?.getGuild?.(guildId);
+      guildTarget = (url) => {
+        if (typeof url !== "string" || url.length > 300)
+          return void 0;
+        return /\/guilds\/(\d{17,20})\/?(?:\?.*)?$/.exec(url)?.[1];
+      };
+      unpatches3 = [];
+      started2 = false;
+      wrap = (store_, method, change) => {
+        if (typeof store_?.[method] !== "function")
+          return;
+        try {
+          const off = v2.patcher.instead(method, store_, function(args, original) {
+            const value = original.apply(this, args);
+            try {
+              return change(args, value);
+            } catch {
+              return value;
+            }
+          });
+          if (off)
+            unpatches3.push(off);
+        } catch (e) {
+          console.warn(`[CustomProfile] ${method} couldn't be patched`, e);
+        }
+      };
+      patchUrl = (holder, method, source, getUrl) => {
+        if (typeof holder?.[method] !== "function")
+          return;
+        try {
+          const off = v2.patcher.instead(method, holder, function(args, original) {
+            const url = getUrl(args[0]);
+            if (!url)
+              return original.apply(this, args);
+            return source ? { uri: url } : url;
+          });
+          if (off)
+            unpatches3.push(off);
+        } catch (e) {
+          console.warn(`[CustomProfile] ${method} couldn't be patched`, e);
+        }
+      };
+    }
+  });
+
+  // src/fakeDMEngine.ts
+  var fakeDMEngine_exports = {};
+  __export(fakeDMEngine_exports, {
+    avatarUrl: () => avatarUrl,
+    clearFakes: () => clearFakes,
+    getChannelMembers: () => getChannelMembers,
+    getCurrentDMChannel: () => getCurrentDMChannel,
+    getOtherUser: () => getOtherUser,
+    injectCall: () => injectCall,
+    injectFakeGift: () => injectFakeGift,
+    injectMessage: () => injectMessage,
+    receiveLocalMessage: () => receiveLocalMessage,
+    restoreFakeDMs: () => restoreFakeDMs,
+    scheduleFakeDMRestore: () => scheduleFakeDMRestore,
+    stopFakeDMEngine: () => stopFakeDMEngine,
+    toLocalInput: () => toLocalInput
+  });
+  function uniqueSnowflake(date) {
+    const offset = _idCounter++ % 4096;
+    const ms = Math.max(0, date.getTime() - 14200704e5);
+    return (BigInt(ms) << 22n | BigInt(offset)).toString();
+  }
+  function randomSeconds(date) {
+    const sec = 1 + Math.floor(Math.random() * 59);
+    return new Date(date.getTime() + sec * 1e3);
+  }
+  function savePersisted(fakes) {
+    try {
+      v2.plugin.storage.fakeDMs = fakes.slice(-200);
+    } catch {
+    }
+  }
+  function loadPersisted() {
+    return storageFakes();
+  }
+  function removePersisted(channelId, ids) {
+    savePersisted(loadPersisted().filter((f) => !(f.channelId === channelId && ids.has(f.snowflakeId))));
+  }
+  function registerFake(channelId, id) {
+    if (!fakeIds.has(channelId))
+      fakeIds.set(channelId, /* @__PURE__ */ new Set());
+    fakeIds.get(channelId).add(id);
+  }
+  function clearFakes(channelId) {
+    const ids = fakeIds.get(channelId);
+    if (!ids?.size)
+      return 0;
+    let n = 0;
+    for (const id of ids) {
+      dispatcher().dispatch({ type: "MESSAGE_DELETE", channelId, id, mlDeleted: true });
+      n++;
+    }
+    removePersisted(channelId, ids);
+    ids.clear();
+    return n;
+  }
+  function avatarUrl(user) {
+    if (!user)
+      return "";
+    if (user.avatar)
+      return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=32`;
+    const idx = user.discriminator && user.discriminator !== "0" ? parseInt(user.discriminator) % 5 : Number(BigInt(user.id) >> 22n) % 6;
+    return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
+  }
+  function getCurrentDMChannel() {
+    try {
+      const chId = store("SelectedChannelStore")?.getChannelId?.();
+      if (!chId)
+        return null;
+      const ch = store("ChannelStore")?.getChannel?.(chId);
+      if (!ch || ch.type !== 1 && ch.type !== 3)
+        return null;
+      return ch;
+    } catch {
+      return null;
+    }
+  }
+  function getOtherUser() {
+    try {
+      const ch = getCurrentDMChannel();
+      if (!ch || ch.type !== 1)
+        return null;
+      const me = myUser();
+      const otherId = ch.recipients?.find((id) => id !== me?.id);
+      return otherId ? store("UserStore")?.getUser?.(otherId) ?? null : null;
+    } catch {
+      return null;
+    }
+  }
+  function getChannelMembers() {
+    try {
+      const ch = getCurrentDMChannel();
+      if (!ch)
+        return [];
+      const me = myUser();
+      const ids = ch.recipients ?? ch.rawRecipients?.map((r) => r.id) ?? [];
+      const members = [];
+      if (me)
+        members.push(me);
+      for (const id of ids) {
+        if (id === me?.id)
+          continue;
+        const u = store("UserStore")?.getUser?.(id);
+        if (u)
+          members.push(u);
+      }
+      return members;
+    } catch {
+      return [];
+    }
+  }
+  function buildAuthor(user) {
+    return {
+      id: user.id,
+      username: user.username,
+      discriminator: user.discriminator ?? "0",
+      avatar: user.avatar ?? null,
+      public_flags: user.publicFlags ?? 0,
+      flags: user.flags ?? 0,
+      banner: user.banner ?? null,
+      accent_color: null,
+      global_name: user.globalName ?? user.username,
+      avatar_decoration_data: user.avatarDecorationData ? { asset: user.avatarDecorationData.asset, sku_id: user.avatarDecorationData.skuId } : null,
+      banner_color: null
+    };
+  }
+  function injectMessage(channelId, author, content, date, persistedId) {
+    const actualDate = persistedId ? date : randomSeconds(date);
+    const id = persistedId ?? uniqueSnowflake(actualDate);
+    dispatcher().dispatch({
+      type: "MESSAGE_CREATE",
+      channelId,
+      message: {
+        attachments: [],
+        components: [],
+        embeds: [],
+        mention_roles: [],
+        mentions: [],
+        author: buildAuthor(author),
+        channel_id: channelId,
+        content,
+        edited_timestamp: null,
+        flags: 0,
+        id,
+        mention_everyone: false,
+        nonce: id,
+        pinned: false,
+        timestamp: actualDate.toISOString(),
+        tts: false,
+        type: 0
+      },
+      optimistic: false,
+      isPushNotification: false
+    });
+    registerFake(channelId, id);
+    if (!persistedId) {
+      const fakes = loadPersisted();
+      fakes.push({
+        type: "message",
+        channelId,
+        authorId: author.id,
+        content,
+        timestamp: actualDate.toISOString(),
+        snowflakeId: id
+      });
+      savePersisted(fakes);
+    }
+  }
+  function injectCall(channelId, caller, other, missed, durationSec, date, persistedId, persistedEndedTs) {
+    const actualDate = persistedId ? date : randomSeconds(date);
+    const id = persistedId ?? uniqueSnowflake(actualDate);
+    const participants = missed ? [caller.id] : [caller.id, other.id];
+    const endedDate = missed ? actualDate : persistedEndedTs ? new Date(persistedEndedTs) : new Date(actualDate.getTime() + durationSec * 1e3);
+    dispatcher().dispatch({
+      type: "MESSAGE_CREATE",
+      channelId,
+      message: {
+        attachments: [],
+        components: [],
+        embeds: [],
+        mention_roles: [],
+        mentions: [],
+        author: buildAuthor(caller),
+        channel_id: channelId,
+        content: "",
+        edited_timestamp: null,
+        flags: 0,
+        id,
+        mention_everyone: false,
+        nonce: id,
+        pinned: false,
+        timestamp: actualDate.toISOString(),
+        tts: false,
+        type: 3,
+        // CALL
+        call: {
+          participants,
+          ended_timestamp: endedDate.toISOString(),
+          duration: missed ? void 0 : durationSec
+        }
+      },
+      optimistic: false,
+      isPushNotification: false
+    });
+    registerFake(channelId, id);
+    if (!persistedId) {
+      const fakes = loadPersisted();
+      fakes.push({
+        type: "call",
+        channelId,
+        callerId: caller.id,
+        otherId: other.id,
+        missed,
+        durationSec,
+        timestamp: actualDate.toISOString(),
+        endedTimestamp: endedDate.toISOString(),
+        snowflakeId: id
+      });
+      savePersisted(fakes);
+    }
+  }
+  function scheduleFakeDMRestore(enabled2) {
+    const off = subscribeConnection2(() => {
+      if (!enabled2())
+        return;
+      restoreTimer = setTimeout(() => {
+        restoreTimer = null;
+        restoreFakeDMs();
+      }, 1200);
+    });
+    unsubs.push(off);
+  }
+  function subscribeConnection2(cb) {
+    const listener = () => {
+      try {
+        cb();
+      } catch {
+      }
+      dispatcher().unsubscribe("CONNECTION_OPEN", listener);
+    };
+    dispatcher().subscribe("CONNECTION_OPEN", listener);
+    return () => dispatcher().unsubscribe("CONNECTION_OPEN", listener);
+  }
+  function restoreFakeDMs() {
+    const fakes = loadPersisted();
+    if (!fakes.length)
+      return;
+    const users = store("UserStore");
+    for (const f of fakes) {
+      if (f.type === "message") {
+        const author = users?.getUser?.(f.authorId);
+        if (!author)
+          continue;
+        injectMessage(f.channelId, author, f.content, new Date(f.timestamp), f.snowflakeId);
+      } else {
+        const caller = users?.getUser?.(f.callerId);
+        const other = users?.getUser?.(f.otherId);
+        if (!caller || !other)
+          continue;
+        injectCall(
+          f.channelId,
+          caller,
+          other,
+          f.missed,
+          f.durationSec,
+          new Date(f.timestamp),
+          f.snowflakeId,
+          f.endedTimestamp
+        );
+      }
+    }
+  }
+  function stopFakeDMEngine() {
+    for (const off of unsubs.splice(0))
+      off();
+    if (restoreTimer) {
+      clearTimeout(restoreTimer);
+      restoreTimer = null;
+    }
+    for (const [channelId, ids] of fakeIds) {
+      for (const id of ids) {
+        try {
+          dispatcher().dispatch({ type: "MESSAGE_DELETE", channelId, id, mlDeleted: true });
+        } catch {
+        }
+      }
+    }
+    fakeIds.clear();
+    _idCounter = 0;
+  }
+  function toLocalInput(d) {
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function injectFakeGift(channelId, from, kind, date) {
+    const { sku, plan } = GIFTS[kind] ?? GIFTS.month;
+    const code = randomCode();
+    const at = date && !isNaN(date.getTime()) ? date : /* @__PURE__ */ new Date();
+    const messageId = uniqueSnowflake(at);
+    dispatcher().dispatch({
+      type: "GIFT_CODE_RESOLVE_SUCCESS",
+      giftCode: {
+        code,
+        sku_id: sku,
+        subscription_plan_id: plan,
+        application_id: NITRO_APPLICATION,
+        user: { id: from.id, username: from.username, avatar: from.avatar, discriminator: from.discriminator ?? "0", global_name: from.globalName ?? null },
+        uses: 0,
+        max_uses: 1,
+        redeemed: false,
+        expires_at: new Date(Date.now() + 48 * 60 * 60 * 1e3).toISOString(),
+        flags: 0
+      }
+    });
+    dispatcher().dispatch({
+      type: "MESSAGE_CREATE",
+      channelId,
+      message: {
+        attachments: [],
+        components: [],
+        embeds: [],
+        mention_roles: [],
+        mentions: [],
+        author: buildAuthor(from),
+        channel_id: channelId,
+        content: `https://discord.gift/${code}`,
+        edited_timestamp: null,
+        flags: 0,
+        id: messageId,
+        mention_everyone: false,
+        nonce: messageId,
+        pinned: false,
+        timestamp: at.toISOString(),
+        tts: false,
+        type: 0
+      },
+      optimistic: false,
+      isPushNotification: false
+    });
+    registerFake(channelId, messageId);
+  }
+  function receiveLocalMessage(channelId, message) {
+    const receive = props2("receiveMessage")?.receiveMessage ?? props2("sendBotMessage");
+    try {
+      if (typeof receive?.receiveMessage === "function")
+        receive.receiveMessage(channelId, message);
+      else if (typeof receive?.sendBotMessage === "function")
+        receive.sendBotMessage(channelId, message.content);
+      else
+        injectMessage(channelId, message.author ?? myUser(), message.content ?? "", new Date(message.timestamp ?? Date.now()));
+    } catch {
+      injectMessage(channelId, message.author ?? myUser(), message.content ?? "", new Date(message.timestamp ?? Date.now()));
+    }
+  }
+  var _idCounter, storageFakes, fakeIds, unsubs, restoreTimer, NITRO_APPLICATION, GIFTS, CODE_LETTERS, randomCode;
+  var init_fakeDMEngine = __esm({
+    "src/fakeDMEngine.ts"() {
+      "use strict";
+      init_v();
+      _idCounter = 0;
+      storageFakes = () => {
+        try {
+          return Array.isArray(v2.plugin.storage.fakeDMs) ? v2.plugin.storage.fakeDMs : [];
+        } catch {
+          return [];
+        }
+      };
+      fakeIds = /* @__PURE__ */ new Map();
+      unsubs = [];
+      restoreTimer = null;
+      NITRO_APPLICATION = "521842831262875670";
+      GIFTS = {
+        month: { sku: "521847234246082599", plan: "511651880837840896" },
+        year: { sku: "521847234246082599", plan: "511651885459963904" },
+        basic: { sku: "978380684370378762", plan: "978380692553465866" }
+      };
+      CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+      randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) => CODE_LETTERS[byte % CODE_LETTERS.length]).join("");
+    }
+  });
+
+  // src/friendEngine.ts
+  var friendEngine_exports = {};
+  __export(friendEngine_exports, {
+    addFakeFriend: () => addFakeFriend,
+    clearFakeFriends: () => clearFakeFriends,
+    isFakeFriend: () => isFakeFriend,
+    listFakeFriends: () => listFakeFriends,
+    removeFakeFriend: () => removeFakeFriend,
+    startFriendEngine: () => startFriendEngine
+  });
+  function wrapIfThere(obj, key, wrapper) {
+    if (typeof obj?.[key] !== "function")
+      return false;
+    try {
+      const off = v2.patcher.instead(key, obj, function(args, original) {
+        return wrapper.call(this, original, ...args);
+      });
+      if (off)
+        unpatches4.push(off);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function patchStore() {
+    const relationshipStore = store("RelationshipStore");
+    if (!relationshipStore)
+      return false;
+    let any = false;
+    any = wrapIfThere(relationshipStore, "getRelationshipType", function(original, userId) {
+      const s = fakeState.get(userId);
+      if (s === "accepted")
+        return RELATIONSHIP_TYPE.FRIEND;
+      if (s === "pending")
+        return RELATIONSHIP_TYPE.INCOMING_REQUEST;
+      return original.call(this, userId);
+    }) || any;
+    wrapIfThere(relationshipStore, "isFriend", function(original, userId) {
+      if (fakeState.get(userId) === "accepted")
+        return true;
+      return original.call(this, userId);
+    });
+    wrapIfThere(relationshipStore, "getFriendIDs", function(original) {
+      const real = original.call(this);
+      const extra = [...fakeState.entries()].filter(([, s]) => s === "accepted").map(([id]) => id);
+      return [.../* @__PURE__ */ new Set([...real, ...extra])];
+    });
+    wrapIfThere(relationshipStore, "getMutableRelationships", function(original) {
+      const real = original.call(this);
+      for (const [id, s] of fakeState) {
+        if (s === "accepted")
+          real.set(id, RELATIONSHIP_TYPE.FRIEND);
+        if (s === "pending")
+          real.set(id, RELATIONSHIP_TYPE.INCOMING_REQUEST);
+      }
+      return real;
+    });
+    return any;
+  }
+  function patchAcceptFriend() {
+    const actions = props2("acceptFriendRequest", "cancelFriendRequest");
+    if (!actions || typeof actions.acceptFriendRequest !== "function")
+      return false;
+    return wrapIfThere(actions, "acceptFriendRequest", async function(original, arg, ...args) {
+      const userId = typeof arg === "object" ? arg?.userId : arg;
+      if (fakeState.get(userId) === "pending") {
+        fakeState.set(userId, "accepted");
+        dispatcher().dispatch({
+          type: "RELATIONSHIP_UPDATE",
+          relationship: { id: userId, type: RELATIONSHIP_TYPE.FRIEND, nickname: null, since: (/* @__PURE__ */ new Date()).toISOString() }
+        });
+        return;
+      }
+      return original.call(this, arg, ...args);
+    });
+  }
+  function makeUserPayload(user) {
+    return {
+      id: user.id,
+      username: user.username,
+      global_name: user.globalName ?? user.username,
+      avatar: user.avatar ?? null,
+      discriminator: user.discriminator ?? "0",
+      public_flags: user.publicFlags ?? 0,
+      flags: user.flags ?? 0,
+      bot: false
+    };
+  }
+  function isBot(user) {
+    if (!user)
+      return true;
+    if (user.bot === true)
+      return true;
+    if ((user.publicFlags ?? 0) & 1 << 19)
+      return true;
+    return false;
+  }
+  function dispatchRelationship(user, type) {
+    fakeUsers.set(user.id, user);
+    dispatcher().dispatch({
+      type: "RELATIONSHIP_UPDATE",
+      relationship: { id: user.id, type, nickname: null, since: (/* @__PURE__ */ new Date()).toISOString(), user: makeUserPayload(user) }
+    });
+  }
+  async function loadUser(userId) {
+    const userStore = store("UserStore");
+    try {
+      const userUtils = props2("getUser", "getUserAsync");
+      if (typeof userUtils?.getUserAsync === "function")
+        await userUtils.getUserAsync(userId);
+      else if (typeof userUtils?.getUser === "function")
+        await userUtils.getUser(userId);
+    } catch {
+    }
+    return userStore?.getUser?.(userId) ?? null;
+  }
+  function normalizeId(raw) {
+    return raw.trim().replace(/<@!?(\d+)>/, "$1");
+  }
+  async function addFakeFriend(rawId, mode) {
+    const userId = normalizeId(rawId);
+    if (!/^\d{5,25}$/.test(userId))
+      return "not-found";
+    const user = await loadUser(userId);
+    if (!user)
+      return "not-found";
+    if (isBot(user))
+      return "bot";
+    const state = mode === "friend" ? "accepted" : "pending";
+    if (fakeState.get(userId) === state)
+      return "known";
+    fakeState.set(userId, state);
+    fakeUsers.set(userId, user);
+    if (state === "accepted") {
+      dispatchRelationship(user, RELATIONSHIP_TYPE.FRIEND);
+      return "added";
+    }
+    dispatcher().dispatch({
+      type: "RELATIONSHIP_ADD",
+      relationship: {
+        id: user.id,
+        type: RELATIONSHIP_TYPE.INCOMING_REQUEST,
+        nickname: null,
+        since: (/* @__PURE__ */ new Date()).toISOString(),
+        user: makeUserPayload(user)
+      },
+      incoming: true
+    });
+    return "request";
+  }
+  function removeFakeFriend(userId) {
+    if (!fakeState.has(userId))
+      return false;
+    fakeState.delete(userId);
+    fakeUsers.delete(userId);
+    try {
+      dispatcher().dispatch({ type: "RELATIONSHIP_REMOVE", relationship: { id: userId } });
+    } catch {
+    }
+    return true;
+  }
+  function clearFakeFriends() {
+    const n = fakeState.size;
+    for (const id of [...fakeState.keys()])
+      removeFakeFriend(id);
+    return n;
+  }
+  function listFakeFriends() {
+    const userStore = store("UserStore");
+    return [...fakeState.entries()].map(([id, state]) => {
+      const user = userStore?.getUser?.(id) ?? fakeUsers.get(id);
+      return { id, state, name: user?.globalName || user?.username || id };
+    });
+  }
+  function isFakeFriend(userId) {
+    return fakeState.get(normalizeId(userId));
+  }
+  function startFriendEngine() {
+    if (started3)
+      return () => {
+      };
+    started3 = true;
+    patchStore();
+    patchAcceptFriend();
+    return () => {
+      started3 = false;
+      for (const off of unpatches4.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+    };
+  }
+  var fakeState, fakeUsers, RELATIONSHIP_TYPE, unpatches4, started3;
+  var init_friendEngine = __esm({
+    "src/friendEngine.ts"() {
+      "use strict";
+      init_v();
+      fakeState = /* @__PURE__ */ new Map();
+      fakeUsers = /* @__PURE__ */ new Map();
+      RELATIONSHIP_TYPE = { FRIEND: 1, INCOMING_REQUEST: 3 };
+      unpatches4 = [];
+      started3 = false;
+    }
+  });
+
+  // src/dialogs.ts
+  var dialogs_exports = {};
+  __export(dialogs_exports, {
+    COLOR_PICKER_SHEET: () => COLOR_PICKER_SHEET,
+    DATE_PICKER_SHEET: () => DATE_PICKER_SHEET,
+    choose: () => choose,
+    openUrl: () => openUrl,
+    pickColor: () => pickColor,
+    pickDate: () => pickDate,
+    prompt: () => prompt,
+    showText: () => showText
+  });
+  function components() {
+    if (found)
+      return found;
+    const v3 = globalThis.__cpVendetta;
+    const findByProps = v3.metro.findByProps.bind(v3.metro);
+    const findProp = (name, alt) => {
+      try {
+        return findByProps(name)?.[name] ?? (alt ? findByProps(alt)?.[alt] : void 0);
+      } catch {
+        return void 0;
+      }
+    };
+    found = {
+      Text: findProp("Text", "LegacyText") ?? RN.Text,
+      TextInput: findProp("TextInput") ?? RN.TextInput,
+      Button: (() => {
+        try {
+          const mod = v3.metro.findByProps("Looks", "Colors", "Sizes");
+          return mod?.Button ?? findProp("Button");
+        } catch {
+          return void 0;
+        }
+      })(),
+      AlertModal: findProp("AlertModal"),
+      AlertActionButton: findProp("AlertActionButton"),
+      Stack: findProp("Stack"),
+      ActionSheet: findProp("ActionSheet"),
+      ActionSheetRow: findProp("ActionSheetRow"),
+      BottomSheetTitleHeader: findProp("BottomSheetTitleHeader") ?? findProp("ActionSheetTitleHeader"),
+      openAlert: void 0,
+      dismissAlert: void 0,
+      showSheet: void 0,
+      hideSheet: void 0
+    };
+    try {
+      const alerts = findByProps("openAlert", "dismissAlert");
+      found.openAlert = alerts?.openAlert;
+      found.dismissAlert = alerts?.dismissAlert;
+    } catch {
+    }
+    try {
+      const sheets = findByProps("openLazy", "hideActionSheet");
+      found.showSheet = sheets?.openLazy;
+      found.hideSheet = sheets?.hideActionSheet;
+    } catch {
+    }
+    globalThis.__cpComponents = found;
+    return found;
+  }
+  function PromptAlert({ options: options2 }) {
+    const { Text: Text2, TextInput: TextInput2, Button: Button2, AlertModal: AlertModal2, AlertActionButton: AlertActionButton2, Stack: Stack2 } = components();
+    const [value, setValue] = globalThis.__cpReact.useState(options2.initial ?? "");
+    const [error, setError] = globalThis.__cpReact.useState("");
+    const [busy, setBusy] = globalThis.__cpReact.useState(false);
+    const React6 = globalThis.__cpReact;
+    const submit = () => {
+      setBusy(true);
+      Promise.resolve().then(() => options2.onSubmit(value)).then(() => components().dismissAlert?.(id)).catch((e) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false));
+    };
+    const id = `cp-prompt-${options2.__id}`;
+    const inputStyle = { color: themeColor("text"), backgroundColor: themeColor("card"), borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 };
+    return React6.createElement(AlertModal2 ?? RN.View, {
+      title: options2.title,
+      content: options2.description,
+      extraContent: React6.createElement(TextInput2 ?? RN.TextInput, {
+        autoFocus: true,
+        multiline: options2.multiline,
+        placeholder: options2.placeholder,
+        keyboardType: options2.keyboardType,
+        value,
+        onChange: (text2) => {
+          setValue(typeof text2 === "string" ? text2 : text2?.nativeEvent?.text ?? "");
+          if (error)
+            setError("");
+        },
+        onChangeText: (text2) => {
+          setValue(text2);
+          if (error)
+            setError("");
+        },
+        returnKeyType: options2.multiline ? void 0 : "done",
+        style: TextInput2 === RN.TextInput ? inputStyle : void 0
+      }),
+      actions: React6.createElement(Stack2 ?? RN.View, { spacing: 8, style: { gap: 8 } }, [
+        React6.createElement(Button2 ?? RN.Text, {
+          key: "save",
+          loading: busy,
+          text: options2.confirm ?? "Save",
+          variant: "primary",
+          disabled: !options2.allowEmpty && !value.trim(),
+          onPress: submit
+        }),
+        React6.createElement(AlertActionButton2 ?? RN.Text, { key: "cancel", disabled: busy, text: "Cancel", variant: "secondary" })
+      ])
+    });
+  }
+  function prompt(options2) {
+    const { openAlert } = components();
+    if (typeof openAlert !== "function") {
+      globalThis.__cpVendetta.ui.alerts.showInputAlert({
+        title: options2.title,
+        placeholder: options2.placeholder,
+        initialValue: options2.initial ?? "",
+        onConfirm: (value) => {
+          if (!options2.allowEmpty && !value.trim())
+            throw new Error("Nothing to save");
+          return options2.onSubmit(value);
+        }
+      });
+      return;
+    }
+    const withId = { ...options2, __id: ++promptCount };
+    const id = `cp-prompt-${withId.__id}`;
+    openAlert(id, () => PromptAlert({ options: withId }));
+  }
+  function ChooseSheet({ title, choices, onPick }) {
+    const { ActionSheet: ActionSheet2, ActionSheetRow: ActionSheetRow2, BottomSheetTitleHeader: BottomSheetTitleHeader2, Text: Text2 } = components();
+    const React6 = globalThis.__cpReact;
+    if (!ActionSheet2) {
+      return React6.createElement(
+        RN.ScrollView,
+        { style: { maxHeight: 480 } },
+        React6.createElement(Text2 ?? RN.Text, { style: { padding: 16, fontSize: 16, fontWeight: "600", color: themeColor("text") } }, title),
+        choices.map((c, i) => React6.createElement(
+          RN.TouchableOpacity,
+          {
+            key: i,
+            onPress: () => {
+              components().hideSheet?.(CHOOSE_SHEET);
+              setTimeout(() => onPick(c.value), 100);
+            },
+            style: { paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: themeColor("border") }
+          },
+          React6.createElement(Text2 ?? RN.Text, { style: { fontSize: 15, color: c.danger ? themeColor("danger") : themeColor("text") } }, c.label),
+          c.subLabel ? React6.createElement(Text2 ?? RN.Text, { style: { fontSize: 12, color: themeColor("sub"), marginTop: 2 } }, c.subLabel) : null
+        ))
+      );
+    }
+    return React6.createElement(
+      ActionSheet2,
+      null,
+      BottomSheetTitleHeader2 ? React6.createElement(BottomSheetTitleHeader2, { title }) : null,
+      React6.createElement(
+        RN.ScrollView,
+        { style: { maxHeight: 520 } },
+        React6.createElement(
+          ActionSheetRow2?.Group ?? RN.View,
+          null,
+          choices.map((c, i) => React6.createElement(ActionSheetRow2, {
+            key: i,
+            label: c.label,
+            subLabel: c.subLabel,
+            variant: c.danger ? "danger" : void 0,
+            onPress: () => {
+              components().hideSheet?.(CHOOSE_SHEET);
+              setTimeout(() => onPick(c.value), 100);
+            }
+          }))
+        )
+      )
+    );
+  }
+  function choose(title, choices, onPick) {
+    const { showSheet } = components();
+    if (typeof showSheet !== "function") {
+      globalThis.__cpVendetta.ui.alerts.showConfirmationAlert({
+        title,
+        content: choices.map((c) => c.label).join(" · "),
+        confirmText: "OK",
+        onConfirm: () => {
+        }
+      });
+      return;
+    }
+    setTimeout(() => showSheet(CHOOSE_SHEET, () => ChooseSheet({ title, choices, onPick }), {}), 300);
+  }
+  function openUrl(url) {
+    try {
+      RN.Linking.openURL(url.trim());
+    } catch {
+    }
+  }
+  function pickDate({ title, value, min, max, onPick }) {
+    const v3 = globalThis.__cpVendetta;
+    let Sheet;
+    try {
+      Sheet = v3.metro.findByFilePath?.("components_native/DatePickerActionSheet.tsx", true);
+    } catch {
+    }
+    if (!Sheet) {
+      prompt({
+        title,
+        placeholder: "2000-01-01",
+        initial: value ?? "",
+        confirm: "Save",
+        onSubmit: (picked) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(picked.trim()))
+            throw new Error("Use YYYY-MM-DD");
+          onPick(picked.trim());
+        }
+      });
+      return;
+    }
+    const toDate = (date) => date ? /* @__PURE__ */ new Date(`${date}T12:00:00`) : void 0;
+    const { showSheet } = components();
+    showSheet?.(DATE_PICKER_SHEET, Sheet, {
+      mode: "date",
+      title,
+      startDate: toDate(value) ?? /* @__PURE__ */ new Date(),
+      minimumDate: toDate(min),
+      maximumDate: toDate(max) ?? /* @__PURE__ */ new Date(),
+      // A moment, or a Date, depending on the Discord
+      onSubmit: (picked) => {
+        const date = picked?.toDate?.() ?? new Date(picked);
+        const pad = (n) => String(n).padStart(2, "0");
+        onPick(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
+      }
+    });
+  }
+  function pickColor(color, onPick) {
+    const v3 = globalThis.__cpVendetta;
+    let show;
+    try {
+      show = v3.metro.findByFilePath?.("modules/color_picker/native/showCustomColorPickerActionSheet.tsx", true);
+    } catch {
+    }
+    if (typeof show !== "function") {
+      prompt({
+        title: "Pick a color",
+        placeholder: "#5865f2",
+        initial: `#${color.toString(16).padStart(6, "0")}`,
+        confirm: "Save",
+        onSubmit: (picked) => {
+          const n = parseInt(picked.trim().replace("#", ""), 16);
+          if (Number.isNaN(n))
+            throw new Error("Use a hex color, like #5865f2");
+          onPick(n);
+        }
+      });
+      return;
+    }
+    show({ color, suggestedColors: [], onSelect: onPick });
+  }
+  function showText(title, text2) {
+    const { openAlert, dismissAlert, Text: Text2, Button: Button2, AlertActionButton: AlertActionButton2, Stack: Stack2 } = components();
+    if (typeof openAlert !== "function") {
+      copyToClipboardAndToast(text2);
+      return;
+    }
+    const React6 = globalThis.__cpReact;
+    const id = `cp-text-${++promptCount}`;
+    openAlert(id, () => React6.createElement(AlertModal ?? RN.View, {
+      title,
+      extraContent: React6.createElement(
+        RN.ScrollView,
+        { style: { maxHeight: 360 } },
+        React6.createElement(Text2 ?? RN.Text, { selectable: true, style: { color: themeColor("text"), fontSize: 14 } }, text2)
+      ),
+      actions: React6.createElement(Stack2 ?? RN.View, { style: { gap: 8 } }, [
+        React6.createElement(Button2 ?? RN.Text, {
+          key: "copy",
+          text: "Copy",
+          variant: "primary",
+          onPress: () => {
+            copyToClipboardAndToast(text2);
+            dismissAlert?.(id);
+          }
+        }),
+        React6.createElement(AlertActionButton2 ?? RN.Text, { key: "close", text: "Close", variant: "secondary" })
+      ])
+    }));
+  }
+  function copyToClipboardAndToast(text2) {
+    Promise.resolve().then(() => (init_v(), v_exports)).then(({ copyToClipboard: copyToClipboard2, showToast: showToast2 }) => {
+      copyToClipboard2(text2);
+      showToast2("Copied to clipboard");
+    });
+  }
+  var Text, TextInput, Button, AlertModal, AlertActionButton, Stack, ActionSheet, ActionSheetRow, BottomSheetTitleHeader, found, promptCount, CHOOSE_SHEET, DATE_PICKER_SHEET, COLOR_PICKER_SHEET;
+  var init_dialogs = __esm({
+    "src/dialogs.ts"() {
+      "use strict";
+      init_v();
+      ({ Text, TextInput, Button, AlertModal, AlertActionButton, Stack, ActionSheet, ActionSheetRow, BottomSheetTitleHeader } = globalThis.__cpComponents ?? {});
+      promptCount = 0;
+      CHOOSE_SHEET = "cp-choose";
+      DATE_PICKER_SHEET = "cp-date-picker";
+      COLOR_PICKER_SHEET = "cp-color-picker";
+    }
+  });
+
+  // src/uiKit.ts
+  function SectionLabel({ children }) {
+    return h2(ThemedText, { muted: true, style: { textTransform: "uppercase", letterSpacing: 0.6, fontSize: 12, fontWeight: "700", marginBottom: 6 } }, children);
+  }
+  function SwitchRow({ label, subLabel, value, onChange: onChange3 }) {
+    return h2(RN.Pressable, {
+      onPress: () => onChange3(!value),
+      style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12 }
+    }, [
+      h2(
+        RN.View,
+        { key: "l", style: { flex: 1, paddingRight: 12 } },
+        h2(RN.Text, { style: { fontSize: 15, color: themeColor("text") } }, label),
+        subLabel ? h2(RN.Text, { style: { fontSize: 12, color: themeColor("sub"), marginTop: 2 } }, subLabel) : null
+      ),
+      h2(RN.View, {
+        key: "s",
+        style: { width: 44, height: 26, borderRadius: 13, backgroundColor: value ? BRAND2 : themeColor("border"), justifyContent: "center", padding: 2 }
+      }, h2(RN.View, {
+        style: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", transform: [{ translateX: value ? 18 : 0 }] }
+      }))
+    ]);
+  }
+  function TextField({ label, value, onChange: onChange3, placeholder, multiline, keyboardType, autoCapitalize, maxLength }) {
+    const [text2, setText] = useState(value);
+    useEffect(() => setText(value), [value]);
+    return h2(RN.View, { style: { gap: 4 } }, [
+      label ? h2(ThemedText, { key: "l", muted: true, style: { fontSize: 12 } }, label) : null,
+      h2(RN.TextInput, {
+        key: "i",
+        value: text2,
+        placeholder,
+        placeholderTextColor: themeColor("sub"),
+        multiline,
+        keyboardType,
+        autoCapitalize: autoCapitalize ?? "none",
+        maxLength,
+        onChangeText: (v_) => {
+          setText(v_);
+          onChange3(v_);
+        },
+        style: {
+          color: themeColor("text"),
+          backgroundColor: themeColor("card"),
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: multiline ? 10 : 8,
+          fontSize: 15,
+          minHeight: multiline ? 80 : void 0,
+          textAlignVertical: multiline ? "top" : "center"
+        }
+      })
+    ]);
+  }
+  function ColorField({ label, value, placeholder, onChange: onChange3 }) {
+    const toHex = (n) => n != null ? `#${n.toString(16).padStart(6, "0")}` : "";
+    const [text2, setText] = useState(toHex(value));
+    useEffect(() => setText(toHex(value)), [value]);
+    const valid = !text2 || text2 === "#" || /^[0-9a-f]{6}$/i.test(text2.replace("#", ""));
+    return h2(RN.View, { style: { flexDirection: "row", alignItems: "center", gap: 10 } }, [
+      h2(ThemedText, { key: "l", muted: true, style: { width: 56, fontSize: 12 } }, label),
+      h2(RN.Pressable, {
+        key: "p",
+        onPress: () => {
+          Promise.resolve().then(() => (init_dialogs(), dialogs_exports)).then(({ pickColor: pickColor2 }) => {
+            try {
+              pickColor2(value ?? parseInt(placeholder.slice(1, 7), 16), onChange3);
+            } catch {
+            }
+          });
+        },
+        style: { width: 44, height: 44, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: toHex(value) || placeholder.split(" ")[0] }
+      }, h2(RN.Text, { style: { color: "#fff" } }, "✎")),
+      h2(RN.TextInput, {
+        key: "i",
+        value: text2,
+        placeholder,
+        placeholderTextColor: themeColor("sub"),
+        maxLength: 7,
+        onChangeText: (v_) => {
+          setText(v_);
+          const hex = v_.replace("#", "");
+          const n = parseInt(hex, 16);
+          if (!Number.isNaN(n) && hex.length === 6)
+            onChange3(n);
+          else if (!v_ || v_ === "#")
+            onChange3(void 0);
+        },
+        style: {
+          flex: 1,
+          color: valid ? themeColor("text") : themeColor("danger"),
+          backgroundColor: themeColor("card"),
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          fontSize: 15
+        }
+      })
+    ]);
+  }
+  function ImageField({ label, value, onChange: onChange3, isAvatar }) {
+    const pick = () => pickImage(isAvatar ? 512 : 1200, isAvatar ? 512 : 480).then((uri) => uri && onChange3(uri)).catch((e) => Promise.resolve().then(() => (init_v(), v_exports)).then(({ toastError: toastError3 }) => toastError3(e)));
+    return h2(RN.View, { style: { gap: 8 } }, [
+      h2(SectionLabel, { key: "l" }, label),
+      value ? h2(
+        RN.View,
+        { key: "p", style: { alignItems: isAvatar ? "center" : "stretch" } },
+        h2(RN.Image, {
+          source: { uri: value },
+          resizeMode: "cover",
+          style: isAvatar ? { width: 80, height: 80, borderRadius: 40, borderWidth: 3, borderColor: BRAND2 } : { width: "100%", height: 100, borderRadius: 8 }
+        })
+      ) : null,
+      h2(RN.TextInput, {
+        key: "i",
+        placeholder: "Image URL...",
+        placeholderTextColor: themeColor("sub"),
+        value: value.startsWith("data:") ? "" : value,
+        onChangeText: onChange3,
+        autoCapitalize: "none",
+        keyboardType: "url",
+        style: {
+          color: themeColor("text"),
+          backgroundColor: themeColor("card"),
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          fontSize: 15
+        }
+      }),
+      h2(RN.View, { key: "b", style: { flexDirection: "row", gap: 8 } }, [
+        h2(
+          RN.TouchableOpacity,
+          { key: "pick", onPress: pick, style: { flex: 1, backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: themeColor("text"), fontWeight: "600" } }, "Choose a file")
+        ),
+        value ? h2(
+          RN.TouchableOpacity,
+          { key: "del", onPress: () => onChange3(""), style: { flex: 1, backgroundColor: themeColor("danger"), borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "Delete")
+        ) : null
+      ])
+    ]);
+  }
+  function DateField({ label, value, onChange: onChange3 }) {
+    const pick = () => {
+      Promise.resolve().then(() => (init_dialogs(), dialogs_exports)).then(({ pickDate: pickDate2 }) => {
+        try {
+          pickDate2({ title: label, value, min: "2000-01-01", onPick: onChange3 });
+        } catch {
+        }
+      });
+    };
+    return h2(RN.View, { style: { gap: 8 } }, [
+      h2(SectionLabel, { key: "l" }, label),
+      h2(RN.View, { key: "b", style: { flexDirection: "row", gap: 8 } }, [
+        h2(
+          RN.TouchableOpacity,
+          { key: "pick", onPress: pick, style: { flex: 1, backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: themeColor("text"), fontWeight: "600" } }, value || "Choose a date")
+        ),
+        value ? h2(
+          RN.TouchableOpacity,
+          { key: "del", onPress: () => onChange3(void 0), style: { backgroundColor: themeColor("danger"), borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "✕")
+        ) : null
+      ])
+    ]);
+  }
+  function useShopCollectibles() {
+    const [lists, setLists] = useState(EMPTY_SHOP);
+    const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      let dead = false;
+      const collect = () => {
+        try {
+          const store_ = v2.metro.findByStoreName("CollectiblesCategoryStore");
+          const products = store_?.products;
+          const all = products instanceof Map ? [...products.values()] : Object.values(products ?? {});
+          const byType = { 0: [], 1: [], 2: [], 3: [] };
+          const seen = /* @__PURE__ */ new Set();
+          for (const product of all) {
+            const item = product?.items?.length === 1 ? product.items[0] : null;
+            if (!item || !(item.type in byType) || typeof product.skuId !== "string" || seen.has(product.skuId))
+              continue;
+            seen.add(product.skuId);
+            byType[item.type].push({ skuId: product.skuId, name: typeof product.name === "string" ? product.name : product.skuId, item });
+          }
+          if (!dead) {
+            setLists(byType);
+            setLoading(false);
+          }
+        } catch {
+          if (!dead) {
+            setFailed(true);
+            setLoading(false);
+          }
+        }
+      };
+      try {
+        const fetchCategories = v2.metro.findByProps("fetchCollectiblesCategories")?.fetchCollectiblesCategories;
+        if (typeof fetchCategories === "function") {
+          Promise.resolve().then(() => fetchCategories({})).then(() => setTimeout(collect, 1500)).catch(() => {
+            collect();
+          });
+        } else {
+          collect();
+        }
+      } catch {
+        collect();
+      }
+      return () => {
+        dead = true;
+      };
+    }, []);
+    return { byType: lists, loading, failed };
+  }
+  function ShopSection({ label, items, tile, selected, onPick, onNone }) {
+    return h2(RN.View, { style: { gap: 8 } }, [
+      h2(SectionLabel, { key: "l" }, label),
+      h2(
+        RN.View,
+        { key: "n", style: { flexDirection: "row", flexWrap: "wrap", gap: 6 } },
+        h2(Pill, { label: "None", active: !selected, onPress: onNone })
+      ),
+      h2(ShopGrid, { key: "g", items, tile, selected, onPick })
+    ]);
+  }
+  function Page({ title, onClose, children }) {
+    return h2(RN.View, { style: { flex: 1, backgroundColor: themeColor("bg") } }, [
+      h2(RN.View, {
+        key: "h",
+        style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8, gap: 8 }
+      }, [
+        onClose ? h2(RN.TouchableOpacity, {
+          key: "c",
+          onPress: onClose,
+          style: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: themeColor("card") }
+        }, h2(RN.Text, { style: { color: themeColor("text"), fontSize: 18 } }, "←")) : null,
+        h2(RN.Text, { key: "t", style: { fontSize: 18, fontWeight: "700", color: themeColor("text"), flex: 1 } }, title)
+      ]),
+      h2(RN.ScrollView, {
+        key: "b",
+        style: { flex: 1 },
+        contentContainerStyle: { paddingHorizontal: 12, paddingVertical: 8, paddingBottom: 40 },
+        keyboardShouldPersistTaps: "handled"
+      }, children)
+    ]);
+  }
+  function FooterButtons({ buttons }) {
+    return h2(RN.View, { style: { gap: 8, paddingTop: 10 } }, buttons.map((b, i) => h2(RN.TouchableOpacity, {
+      key: i,
+      onPress: b.onPress,
+      disabled: b.disabled,
+      style: {
+        borderRadius: 8,
+        padding: 12,
+        alignItems: "center",
+        backgroundColor: b.variant === "danger" ? themeColor("danger") : b.variant === "secondary" ? themeColor("card") : BRAND2,
+        opacity: b.disabled ? 0.5 : 1
+      }
+    }, h2(RN.Text, { style: { color: b.variant === "secondary" ? themeColor("text") : "#fff", fontWeight: "600", fontSize: 15 } }, b.loading ? "..." : b.label))));
+  }
+  function PresetsBar({ accountId, currentData, onLoad }) {
+    const { presetsOf: presetsOf3, setPresets: setPresets2 } = (init_store(), __toCommonJS(store_exports));
+    const [presets, setLocal] = useState(() => presetsOf3(accountId));
+    useEffect(() => setLocal(presetsOf3(accountId)), [accountId]);
+    const update = (next) => {
+      setPresets2(accountId, next);
+      setLocal(next);
+    };
+    const savePreset = () => {
+      Promise.resolve().then(() => (init_dialogs(), dialogs_exports)).then(({ prompt: prompt2 }) => prompt2({
+        title: "Save current as preset",
+        placeholder: "Preset name...",
+        confirm: "Save preset",
+        onSubmit: (name) => update([...presets, { name: name.trim().slice(0, 32), data: { ...currentData } }])
+      }));
+    };
+    return h2(RN.View, { style: { gap: 6 } }, [
+      h2(RN.ScrollView, { key: "s", horizontal: true, showsHorizontalScrollIndicator: false, contentContainerStyle: { gap: 6, alignItems: "center" } }, [
+        !presets.length ? h2(ThemedText, { key: "e", muted: true, style: { fontSize: 12 } }, "No saved presets") : null,
+        ...presets.map((p, i) => h2(RN.View, {
+          key: `${i}-${p.name}`,
+          style: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, borderWidth: 1.5, borderColor: themeColor("border"), backgroundColor: themeColor("card"), paddingRight: 6 }
+        }, [
+          h2(RN.Pressable, {
+            key: "l",
+            onPress: () => onLoad({ ...p.data }),
+            style: { flexDirection: "row", alignItems: "center", gap: 5 }
+          }, h2(RN.Text, { style: { fontSize: 12, fontWeight: "600", color: themeColor("text") } }, `🔖 ${p.name}`)),
+          h2(
+            RN.Pressable,
+            { key: "x", onPress: () => update(presets.filter((_, j) => j !== i)), hitSlop: 8, style: { paddingHorizontal: 4 } },
+            h2(RN.Text, { style: { fontSize: 12, fontWeight: "700", color: themeColor("sub") } }, "✕")
+          )
+        ])),
+        h2(Pill, { key: "add", label: "+ Save preset", active: false, onPress: savePreset })
+      ])
+    ]);
+  }
+  var React2, useState, useEffect, useMemo, useCallback, memo, useRef, startTransition2, BRAND2, ThemedText, Pill, EMPTY_SHOP, GRID_GAP, GridTile, ShopGrid;
+  var init_uiKit = __esm({
+    "src/uiKit.ts"() {
+      "use strict";
+      init_v();
+      React2 = v2.metro.common.React;
+      ({ useState, useEffect, useMemo, useCallback, memo, useRef, startTransition: startTransition2 } = React2);
+      BRAND2 = "#5865f2";
+      ThemedText = (props_) => h2(RN.Text, {
+        style: [{ color: props_.muted ? themeColor("sub") : props_.dim ? themeColor("sub") : themeColor("text"), ...props_.style ?? {} }]
+      }, props_.children);
+      Pill = memo(function Pill2({ label, icon, active: active2, onPress }) {
+        return h2(RN.Pressable, {
+          onPress,
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 5,
+            paddingHorizontal: 12,
+            paddingVertical: 5,
+            borderRadius: 99,
+            borderWidth: 1.5,
+            borderColor: active2 ? BRAND2 : themeColor("border"),
+            backgroundColor: active2 ? "rgba(88, 101, 242, 0.2)" : themeColor("card")
+          }
+        }, [
+          icon ? h2(RN.Image, { key: "i", source: { uri: icon }, style: { width: 16, height: 16 }, resizeMode: "contain" }) : null,
+          h2(RN.Text, { key: "t", style: { fontSize: 12, fontWeight: active2 ? "700" : "500", color: active2 ? themeColor("text") : themeColor("sub") } }, label)
+        ]);
+      });
+      EMPTY_SHOP = { 0: [], 1: [], 2: [], 3: [] };
+      GRID_GAP = 6;
+      GridTile = memo(function GridTile2({ item, size, active: active2, onPick }) {
+        const [failed, setFailed] = useState(0);
+        const uri = failed === 0 ? item.thumbnail : failed === 1 ? item.fallback : void 0;
+        return h2(RN.Pressable, {
+          onPress: () => onPick(item.id),
+          style: [{
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+            borderWidth: 1.5,
+            borderColor: active2 ? BRAND2 : themeColor("border"),
+            backgroundColor: active2 ? "rgba(88, 101, 242, 0.2)" : themeColor("card"),
+            borderRadius: 8,
+            margin: 2
+          }, size]
+        }, [
+          uri ? h2(RN.Image, {
+            key: "i",
+            source: { uri },
+            style: { position: "absolute", top: 2, left: 2, right: 2, bottom: 2, borderRadius: 6 },
+            resizeMode: "cover",
+            onError: () => setFailed((f) => f === 0 && item.fallback ? 1 : 2)
+          }) : null,
+          !uri || item.name.length <= 14 ? h2(RN.Text, {
+            key: "n",
+            numberOfLines: 2,
+            style: { position: "absolute", left: 3, right: 3, bottom: 3, textAlign: "center", fontSize: 10, fontWeight: "600", paddingHorizontal: 2, paddingVertical: 1, borderRadius: 4, overflow: "hidden", backgroundColor: "rgba(0, 0, 0, 0.55)", color: "#fff" }
+          }, item.name) : null
+        ]);
+      });
+      ShopGrid = memo(function ShopGrid2({ items, tile, selected, onPick }) {
+        const [width, setWidth] = useState(0);
+        const columns = Math.max(1, Math.floor((width + GRID_GAP) / (tile.width + GRID_GAP)));
+        const tileWidth = Math.max(1, (width - GRID_GAP * (columns - 1)) / columns);
+        const size = useMemo(() => ({ width: tileWidth, height: tileWidth * tile.height / tile.width }), [tileWidth, tile.width, tile.height]);
+        const rows = Math.ceil(items.length / columns);
+        const rowHeight = size.height + GRID_GAP;
+        const height = Math.min(300, Math.max(rowHeight, rows * rowHeight - GRID_GAP));
+        if (!items.length)
+          return null;
+        return h2(
+          RN.View,
+          { style: { height }, onLayout: (e) => setWidth(e.nativeEvent.layout.width) },
+          width > 0 ? h2(RN.FlatList, {
+            key: columns,
+            data: items,
+            extraData: selected,
+            numColumns: columns,
+            nestedScrollEnabled: true,
+            initialNumToRender: Math.ceil(300 / rowHeight),
+            maxToRenderPerBatch: 2,
+            windowSize: 3,
+            getItemLayout: (_, index) => ({ length: rowHeight, offset: rowHeight * index, index }),
+            keyExtractor: (item) => item.id,
+            contentContainerStyle: { gap: GRID_GAP },
+            renderItem: ({ item }) => h2(GridTile, { item, size, active: selected === item.id, onPick })
+          }) : null
+        );
+      });
+    }
+  });
+
+  // src/fakeDMPage.ts
+  function fakeDMPageContent(enabled2, onEnabled) {
+    const me = v2.metro.findByStoreName("UserStore")?.getCurrentUser?.();
+    const ch = getCurrentDMChannel();
+    const other = getOtherUser();
+    const members = getChannelMembers();
+    const inDM = !!ch;
+    const [mode, setMode] = useState2("message");
+    const [senderId, setSenderId] = useState2(me?.id ?? "");
+    const [callerId, setCallerId] = useState2(me?.id ?? "");
+    const [callReceiverId, setCallReceiverId] = useState2(members.find((m) => m.id !== me?.id)?.id ?? me?.id ?? "");
+    const [callMissed, setCallMissed] = useState2(false);
+    const [callDuration, setCallDuration] = useState2("5");
+    const [giftKind, setGiftKind] = useState2("month");
+    const [giftFromId, setGiftFromId] = useState2(me?.id ?? "");
+    const [text2, setText] = useState2("");
+    const [dateStr, setDateStr] = useState2(() => toLocalInput(/* @__PURE__ */ new Date()));
+    const channelId = (() => {
+      try {
+        return getCurrentDMChannel()?.id;
+      } catch {
+        return void 0;
+      }
+    })();
+    const send = () => {
+      if (!text2.trim() || !channelId)
+        return;
+      const author = members.find((m) => m.id === senderId) ?? members[0];
+      if (!author)
+        return;
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        showToast("Invalid Date!");
+        return;
+      }
+      injectMessage(channelId, author, text2.trim(), date);
+      setText("");
+      showToast("Message injected ✓");
+      setDateStr(toLocalInput(new Date(date.getTime() + 6e4)));
+    };
+    const sendCall = () => {
+      if (!channelId)
+        return;
+      const callerUser = members.find((m) => m.id === callerId) ?? members[0];
+      const receiverUser = members.find((m) => m.id === callReceiverId) ?? members[1] ?? members[0];
+      if (!callerUser || !receiverUser)
+        return;
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        showToast("Invalid Date!");
+        return;
+      }
+      const durSec = callMissed ? 0 : Math.max(1, Math.round((parseFloat(callDuration) || 0) * 60));
+      injectCall(channelId, callerUser, receiverUser, callMissed, durSec, date);
+      showToast(callMissed ? "Missed call injected ✓" : "Call injected ✓");
+      setDateStr(toLocalInput(new Date(date.getTime() + 6e4)));
+    };
+    const sendGift = () => {
+      if (!channelId)
+        return;
+      const from = members.find((m) => m.id === giftFromId) ?? members[0];
+      if (!from)
+        return;
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        showToast("Invalid Date!");
+        return;
+      }
+      injectFakeGift(channelId, from, giftKind, date);
+      showToast("Gift injected ✓");
+      setDateStr(toLocalInput(new Date(date.getTime() + 6e4)));
+    };
+    const button = (label, onPress, variant) => h(RN.TouchableOpacity, {
+      key: label,
+      onPress,
+      style: {
+        borderRadius: 8,
+        padding: 10,
+        alignItems: "center",
+        backgroundColor: variant === "card" ? themeColor("card") : BRAND
+      }
+    }, h(RN.Text, { style: { color: variant === "card" ? themeColor("text") : "#fff", fontWeight: "600" } }, label));
+    const memberPicker = (label, value, onChange3) => h(RN.View, { key: label, style: { gap: 4 } }, [
+      h(ThemedText, { muted: true, style: { fontSize: 12 } }, label),
+      ...members.map((m) => h(Pill22, {
+        key: m.id,
+        label: m.globalName || m.username,
+        active: value === m.id,
+        onPress: () => onChange3(m.id)
+      }))
+    ]);
+    const dateInput = () => h(TextField, {
+      key: "date",
+      label: "When (YYYY-MM-DD HH:MM, or leave as is for now)",
+      value: dateStr,
+      onChange: setDateStr,
+      placeholder: toLocalInput(/* @__PURE__ */ new Date())
+    });
+    return h(RN.View, { style: { gap: 10 } }, [
+      h(SwitchRow, {
+        key: "arm",
+        label: "Enable Fake DM",
+        subLabel: "Adds fake messages, calls and gifts to a DM that only you see, and stay after Discord restarts",
+        value: enabled2,
+        onChange: onEnabled
+      }),
+      !enabled2 ? null : !inDM ? h(ThemedText, { muted: true, style: { fontSize: 13 } }, "Open a DM or group DM first, then come back here to inject into it.") : h(RN.View, { style: { gap: 10 } }, [
+        // Mode picker
+        h(RN.View, { key: "modes", style: { flexDirection: "row", gap: 6, flexWrap: "wrap" } }, [
+          h(ModePill, { key: "m", label: "Message", active: mode === "message", onPress: () => setMode("message") }),
+          h(ModePill, { key: "c", label: "Call", active: mode === "call", onPress: () => setMode("call") }),
+          h(ModePill, { key: "g", label: "Gift", active: mode === "gift", onPress: () => setMode("gift") })
+        ]),
+        // Clear button
+        h(RN.TouchableOpacity, {
+          key: "clear",
+          onPress: () => {
+            const n = channelId ? clearFakes(channelId) : 0;
+            showToast(n ? `Removed ${n} fake message${n === 1 ? "" : "s"}` : "No fake messages in this DM");
+          },
+          style: { backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center" }
+        }, h(RN.Text, { style: { color: themeColor("danger"), fontWeight: "600" } }, "Remove every fake message in this DM")),
+        mode === "message" ? h(RN.View, { key: "msg", style: { gap: 10 } }, [
+          memberPicker("From", senderId, setSenderId),
+          h(TextField, { label: "What it says", value: text2, onChange: setText, placeholder: "hello!", multiline: true }),
+          dateInput(),
+          button("Inject message", send)
+        ]) : null,
+        mode === "call" ? h(RN.View, { key: "call", style: { gap: 10 } }, [
+          memberPicker("Who called", callerId, setCallerId),
+          memberPicker("Who they called", callReceiverId, setCallReceiverId),
+          h(SwitchRow, { label: "Missed call", value: callMissed, onChange: setCallMissed }),
+          !callMissed ? h(TextField, { label: "Duration (minutes)", value: callDuration, onChange: setCallDuration, placeholder: "5", keyboardType: "numeric" }) : null,
+          dateInput(),
+          button("Inject call", sendCall)
+        ]) : null,
+        mode === "gift" ? h(RN.View, { key: "gift", style: { gap: 10 } }, [
+          memberPicker("From", giftFromId, setGiftFromId),
+          h(RN.View, { style: { gap: 4 } }, [
+            h(SectionLabel, null, "What they gave"),
+            ...GIFT_KINDS.map((kind) => h(Pill22, { key: kind.value, label: kind.label, active: giftKind === kind.value, onPress: () => setGiftKind(kind.value) }))
+          ]),
+          dateInput(),
+          button("Inject gift", sendGift)
+        ]) : null
+      ])
+    ]);
+  }
+  function ModePill({ label, active: active2, onPress }) {
+    return h(RN.TouchableOpacity, {
+      onPress,
+      style: {
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 99,
+        borderWidth: 1.5,
+        borderColor: active2 ? "#5865f2" : themeColor("border"),
+        backgroundColor: active2 ? "rgba(88,101,242,0.2)" : themeColor("card")
+      }
+    }, h(RN.Text, { style: { color: active2 ? themeColor("text") : themeColor("sub"), fontSize: 13, fontWeight: "600" } }, label));
+  }
+  function Pill22({ label, active: active2, onPress }) {
+    return h(RN.TouchableOpacity, {
+      onPress,
+      style: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 8,
+        borderWidth: 1.5,
+        borderColor: active2 ? "#5865f2" : themeColor("border"),
+        backgroundColor: active2 ? "rgba(88,101,242,0.2)" : themeColor("card"),
+        alignSelf: "flex-start"
+      }
+    }, h(RN.Text, { style: { color: active2 ? themeColor("text") : themeColor("sub"), fontSize: 13 } }, label));
+  }
+  var React3, useState2, GIFT_KINDS;
+  var init_fakeDMPage = __esm({
+    "src/fakeDMPage.ts"() {
+      "use strict";
+      init_fakeDMEngine();
+      init_uiKit();
+      init_v();
+      React3 = v2.metro.common.React;
+      ({ useState: useState2 } = React3);
+      GIFT_KINDS = [
+        { value: "month", label: "Nitro, 1 month" },
+        { value: "year", label: "Nitro, 1 year" },
+        { value: "basic", label: "Nitro Basic, 1 month" }
+      ];
+    }
+  });
+
+  // src/serverPage.ts
+  function boostLevelText(look) {
+    return look.boostLevel == null ? "The real level" : `${look.boostLevel}`;
+  }
+  function describe(look) {
+    if (!look || !hasLarp(look))
+      return "The real server";
+    const parts = [];
+    if (look.verified)
+      parts.push("Verified");
+    if (look.partner)
+      parts.push("Partnered");
+    if (look.boostLevel != null)
+      parts.push(`Boost level: ${look.boostLevel}`);
+    if (look.boostCount != null)
+      parts.push(`Boosts: ${look.boostCount.toLocaleString()}`);
+    if (look.name)
+      parts.push(`Name: ${look.name}`);
+    if (look.iconUrl)
+      parts.push("Custom icon");
+    if (look.bannerUrl)
+      parts.push("Custom banner");
+    if (look.members != null)
+      parts.push(`Members: ${look.members.toLocaleString()}`);
+    if (look.online != null)
+      parts.push(`Online: ${look.online.toLocaleString()}`);
+    return parts.join(" · ");
+  }
+  function ServerPage({ onClose, larps, onChange: onChange3 }) {
+    const [looks2, setLooks] = useState3(() => ({ ...larps }));
+    const [guilds, setGuilds] = useState3(() => editableGuilds());
+    const [serverId, setServerId] = useState3("");
+    const [fetching, setFetching] = useState3(false);
+    const apply = (next) => {
+      setLooks(next);
+      onChange3(next);
+    };
+    const change = (guildId, patch) => {
+      apply(setLarp(guildId, patch));
+      setGuilds(editableGuilds());
+    };
+    const askCount = (guildId, kind, current2) => {
+      Promise.resolve().then(() => (init_dialogs(), dialogs_exports)).then(({ prompt: prompt2 }) => prompt2({
+        title: kind === "members" ? "Members" : "Online",
+        description: "Only you see these numbers. Leave the box empty to show the real one.",
+        placeholder: kind === "members" ? "250000" : "48000",
+        initial: current2?.toString() ?? "",
+        keyboardType: "numeric",
+        allowEmpty: true,
+        onSubmit: (value) => change(guildId, { [kind]: toCount(value) })
+      }));
+    };
+    const openLook = (guild) => {
+      const { id } = guild;
+      const look = looks2[id] ?? {};
+      Promise.resolve().then(() => (init_dialogs(), dialogs_exports)).then(({ choose: choose2, prompt: prompt2 }) => {
+        const actions = [
+          { label: "Verified", subLabel: onOff(look.verified), value: "verified" },
+          { label: "Partnered", subLabel: onOff(look.partner), value: "partner" },
+          { label: "Boost level", subLabel: boostLevelText(look), value: "boostLevel" },
+          { label: "Boost count", subLabel: look.boostCount != null ? look.boostCount.toLocaleString() : "The real count", value: "boostCount" },
+          { label: "Members", subLabel: look.members != null ? look.members.toLocaleString() : "The real count", value: "members" },
+          { label: "Online", subLabel: look.online != null ? look.online.toLocaleString() : "The real count", value: "online" },
+          { label: "Server name", subLabel: look.name || "The real one", value: "name" },
+          { label: "Icon URL", subLabel: look.iconUrl || "Discord's own icon", value: "icon" },
+          { label: "Banner URL", subLabel: look.bannerUrl || "Discord's own banner", value: "banner" }
+        ];
+        if (isRemoteGuild(id))
+          actions.push({ label: "Stop showing this server", value: "remove", danger: true });
+        if (look && hasLarp(look))
+          actions.push({ label: "Show it as it is", value: "reset", danger: true });
+        choose2(look.name || guild.name || id, actions, (action) => {
+          if (action === "verified")
+            change(id, { verified: !look.verified });
+          else if (action === "partner")
+            change(id, { partner: !look.partner });
+          else if (action === "boostLevel") {
+            choose2("Boost level", [
+              { label: "The real level", value: "real" },
+              ...BOOST_LEVELS.map((level) => ({ label: `Level ${level}`, value: `${level}` }))
+            ], (picked) => {
+              const level = picked === "real" ? void 0 : Number(picked);
+              change(id, { boostLevel: level });
+            });
+          } else if (action === "boostCount" || action === "members" || action === "online") {
+            setTimeout(() => {
+              if (action === "boostCount") {
+                prompt2({
+                  title: "Boost count",
+                  description: "Only you see this number.",
+                  placeholder: "14",
+                  initial: look.boostCount?.toString() ?? "",
+                  keyboardType: "numeric",
+                  allowEmpty: true,
+                  onSubmit: (value) => change(id, { boostCount: toCount(value) })
+                });
+              } else {
+                askCount(id, action, look[action]);
+              }
+            }, 300);
+          } else if (action === "name") {
+            setTimeout(() => prompt2({
+              title: "Server name",
+              initial: look.name ?? "",
+              placeholder: guild.name ?? "My Server",
+              allowEmpty: true,
+              onSubmit: (value) => change(id, { name: value.trim() || void 0 })
+            }), 300);
+          } else if (action === "icon") {
+            setTimeout(() => prompt2({
+              title: "Icon URL",
+              description: "A https link or a data URL.",
+              initial: look.iconUrl ?? "",
+              placeholder: "https://...",
+              allowEmpty: true,
+              onSubmit: (value) => change(id, { iconUrl: value.trim() || void 0 })
+            }), 300);
+          } else if (action === "banner") {
+            setTimeout(() => prompt2({
+              title: "Banner URL",
+              description: "A https link or a data URL.",
+              initial: look.bannerUrl ?? "",
+              placeholder: "https://...",
+              allowEmpty: true,
+              onSubmit: (value) => change(id, { bannerUrl: value.trim() || void 0 })
+            }), 300);
+          } else if (action === "remove") {
+            forgetRemoteGuild(id);
+            apply({ ...getServerLarps() });
+            setGuilds(editableGuilds());
+          } else if (action === "reset") {
+            change(id, {
+              partner: void 0,
+              verified: void 0,
+              boostLevel: void 0,
+              boostCount: void 0,
+              name: void 0,
+              iconUrl: void 0,
+              bannerUrl: void 0,
+              members: void 0,
+              online: void 0
+            });
+          }
+        });
+      });
+    };
+    const add = async () => {
+      const id = serverId.trim();
+      if (!SNOWFLAKE3.test(id))
+        return;
+      setFetching(true);
+      try {
+        const guild = await resolveGuild(id);
+        if (!guild)
+          throw new Error("Discord doesn't know a server with that ID");
+        setServerId("");
+        setGuilds(editableGuilds());
+        showToast("Server added");
+        setTimeout(() => openLook(guild), 300);
+      } catch (e) {
+        toastError(e);
+      } finally {
+        setFetching(false);
+      }
+    };
+    const sorted = [...guilds].sort((a, b) => {
+      const an = looks2[a.id]?.name || a.name || a.id;
+      const bn = looks2[b.id]?.name || b.name || b.id;
+      return an.localeCompare(bn);
+    });
+    return h2(Page, { title: "Server looks", onClose }, [
+      h2(TextField, { key: "id", label: "Server ID", value: serverId, placeholder: "123456789012345678", keyboardType: "numeric", onChange: setServerId }),
+      h2(RN.TouchableOpacity, {
+        key: "add",
+        onPress: add,
+        disabled: !SNOWFLAKE3.test(serverId.trim()) || fetching,
+        style: { backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center", opacity: SNOWFLAKE3.test(serverId.trim()) && !fetching ? 1 : 0.5 }
+      }, h2(RN.Text, { style: { color: themeColor("text"), fontWeight: "600" } }, fetching ? "Fetching..." : "Add a server by ID")),
+      h2(SectionLabel, { key: "list" }, "Servers"),
+      ...sorted.map((guild) => h2(RN.TouchableOpacity, {
+        key: guild.id,
+        onPress: () => openLook(guild),
+        style: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: themeColor("border"), gap: 2 }
+      }, [
+        h2(RN.Text, { key: "l", style: { color: themeColor("text"), fontSize: 15, fontWeight: "600" } }, looks2[guild.id]?.name || guild.name || guild.id),
+        h2(RN.Text, { key: "s", style: { color: themeColor("sub"), fontSize: 12 } }, describe(looks2[guild.id]))
+      ])),
+      !sorted.length ? h2(ThemedText, { key: "empty", muted: true, style: { fontSize: 13 } }, "No servers yet.") : null,
+      h2(
+        ThemedText,
+        { key: "note", muted: true, style: { fontSize: 12, marginTop: 8 } },
+        "These changes are only on this phone. They're saved with this account's CustomProfile."
+      ),
+      h2(FooterButtons, { key: "done", buttons: [{ label: "Done", onPress: () => onClose?.() }] })
+    ]);
+  }
+  var React4, useState3, useEffect2, SNOWFLAKE3, BOOST_LEVELS, onOff;
+  var init_serverPage = __esm({
+    "src/serverPage.ts"() {
+      "use strict";
+      init_serverEngine();
+      init_v();
+      init_uiKit();
+      init_v();
+      React4 = v2.metro.common.React;
+      ({ useState: useState3, useEffect: useEffect2 } = React4);
+      SNOWFLAKE3 = /^\d{17,20}$/;
+      BOOST_LEVELS = [0, 1, 2, 3];
+      onOff = (on) => on ? "On" : "Off";
+    }
+  });
+
+  // src/Editor.ts
+  var Editor_exports = {};
+  __export(Editor_exports, {
+    CustomProfileEditor: () => CustomProfileEditor
+  });
+  function NameStylePicker({ value, previewName, set }) {
+    const fonts = useMemo2(nameFonts, []);
+    const effects = useMemo2(nameEffects, []);
+    if (!fonts.length || !effects.length) {
+      return h2(
+        RN.View,
+        { style: { gap: 8 } },
+        h2(SectionLabel, null, "Display name style"),
+        h2(ThemedText, { muted: true, style: { fontSize: 12 } }, "This version of Discord has no display name styles.")
+      );
+    }
+    const current2 = value ?? {
+      fontId: fonts.find((f) => f.name === "Default")?.id ?? fonts[0].id,
+      effectId: effects.find((e) => e.name === "Solid")?.id ?? effects[0].id,
+      colors: [NAME_COLOR]
+    };
+    const update = (patch) => set("displayNameStyles", { ...current2, ...patch });
+    const first = current2.colors[0] ?? NAME_COLOR;
+    const second = current2.colors[1];
+    const toHex = (n) => n != null ? `#${n.toString(16).padStart(6, "0")}` : "";
+    return h2(RN.View, { style: { gap: 8 } }, [
+      h2(SectionLabel, { key: "l" }, "Display name style"),
+      h2(RN.Text, { key: "p", numberOfLines: 1, style: { color: toHex(first), fontSize: 18, fontWeight: "600", paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.25)" } }, previewName),
+      h2(RN.View, { key: "n", style: wrapStyle }, h2(Pill, { label: "None", active: !value, onPress: () => set("displayNameStyles", void 0) })),
+      h2(RN.View, { key: "f", style: wrapStyle }, fonts.map((font) => h2(Pill, { key: font.id, label: font.name, active: value?.fontId === font.id, onPress: () => update({ fontId: font.id }) }))),
+      h2(RN.View, { key: "e", style: wrapStyle }, effects.map((effect) => h2(Pill, { key: effect.id, label: effect.name, active: value?.effectId === effect.id, onPress: () => update({ effectId: effect.id }) }))),
+      h2(ColorField, { key: "c1", label: "Color 1", value: first, placeholder: toHex(NAME_COLOR), onChange: (val) => val != null && update({ colors: [val, ...current2.colors.slice(1)] }) }),
+      h2(ColorField, { key: "c2", label: "Color 2", value: second, placeholder: `${toHex(first)} (optional)`, onChange: (val) => update({ colors: val != null ? [first, val] : [first] }) }),
+      h2(ThemedText, { key: "h", muted: true, style: { fontSize: 12 } }, "The second color is for Gradient, Glow and Prism.")
+    ]);
+  }
+  function FakeDMTab({ data, set }) {
+    return fakeDMPageContent(!!data.fakeDMEnabled, (enabled2) => {
+      set("fakeDMEnabled", enabled2 || void 0);
+      if (!enabled2) {
+        Promise.resolve().then(() => (init_fakeDMEngine(), fakeDMEngine_exports)).then(({ stopFakeDMEngine: stopFakeDMEngine2 }) => stopFakeDMEngine2());
+      }
+    });
+  }
+  function FriendsTab() {
+    const [friends, setFriends] = useState4(() => listFakeFriends());
+    const [newId, setNewId] = useState4("");
+    const refresh2 = () => setFriends(listFakeFriends());
+    const add = (mode) => {
+      const id = newId.trim();
+      if (!id)
+        return;
+      Promise.resolve().then(() => (init_friendEngine(), friendEngine_exports)).then(({ addFakeFriend: addFakeFriend3 }) => {
+        addFakeFriend3(id, mode).then((result) => {
+          if (result === "not-found")
+            showToast("Discord doesn't know a user with that ID");
+          else if (result === "bot")
+            showToast("That's a bot; bots can't be fake friends");
+          else if (result === "known")
+            showToast("They're on the list already");
+          else
+            showToast(result === "added" ? "Added to your friends list (only here)" : "Their request is on your list (only here)");
+          setNewId("");
+          refresh2();
+        }).catch(toastError);
+      });
+    };
+    return h2(RN.View, { style: { gap: 10 } }, [
+      h2(SectionLabel, { key: "l" }, "Fake friends and requests"),
+      h2(ThemedText, { key: "d", muted: true, style: { fontSize: 12 } }, "A fake friend is on your friends list only on this phone, gone when Discord restarts. A request waits for you to accept it."),
+      h2(TextField, { key: "i", value: newId, onChange: setNewId, placeholder: "User ID or mention", keyboardType: "numeric" }),
+      h2(RN.View, { key: "b", style: { flexDirection: "row", gap: 8 } }, [
+        h2(
+          RN.TouchableOpacity,
+          { key: "f", onPress: () => add("friend"), style: { flex: 1, backgroundColor: BRAND2, borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "Add as friend")
+        ),
+        h2(
+          RN.TouchableOpacity,
+          { key: "r", onPress: () => add("request"), style: { flex: 1, backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center" } },
+          h2(RN.Text, { style: { color: themeColor("text"), fontWeight: "600" } }, "Incoming request")
+        )
+      ]),
+      ...friends.map((f) => h2(RN.View, {
+        key: f.id,
+        style: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: themeColor("border") }
+      }, [
+        h2(RN.View, { key: "t", style: { flex: 1 } }, [
+          h2(RN.Text, { style: { color: themeColor("text"), fontSize: 15 } }, f.name),
+          h2(RN.Text, { style: { color: themeColor("sub"), fontSize: 12 } }, f.state === "accepted" ? "Friend" : "Sent you a request")
+        ]),
+        f.state === "pending" ? h2(RN.TouchableOpacity, {
+          key: "a",
+          onPress: () => {
+            removeFakeFriend(f.id);
+            Promise.resolve().then(() => (init_friendEngine(), friendEngine_exports)).then(({ addFakeFriend: addFakeFriend3 }) => addFakeFriend3(f.id, "friend").then(refresh2));
+          },
+          style: { backgroundColor: BRAND2, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }
+        }, h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "Accept")) : null,
+        h2(RN.TouchableOpacity, {
+          key: "x",
+          onPress: () => {
+            removeFakeFriend(f.id);
+            refresh2();
+          },
+          style: { backgroundColor: themeColor("danger"), borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }
+        }, h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "Remove"))
+      ])),
+      friends.length ? h2(RN.TouchableOpacity, {
+        key: "clear",
+        onPress: () => Promise.resolve().then(() => (init_friendEngine(), friendEngine_exports)).then(({ clearFakeFriends: clearFakeFriends3 }) => {
+          clearFakeFriends3();
+          refresh2();
+        }),
+        style: { backgroundColor: themeColor("card"), borderRadius: 8, padding: 10, alignItems: "center" }
+      }, h2(RN.Text, { style: { color: themeColor("danger"), fontWeight: "600" } }, "Clear all")) : null
+    ]);
+  }
+  function TagTab({ data, set }) {
+    const tag = data.fakeTag ?? {};
+    const update = (patch) => set("fakeTag", { ...tag, ...patch });
+    return h2(RN.View, { style: { gap: 10 } }, [
+      h2(SectionLabel, { key: "l" }, "Clan tag"),
+      h2(ThemedText, { key: "d", muted: true, style: { fontSize: 12 } }, "The tag shows next to your name, only on this phone. Up to 5 characters."),
+      h2(TextField, { key: "tag", label: "Tag", value: tag.tag ?? "", onChange: (val) => update({ tag: val.toUpperCase().slice(0, 5) }), placeholder: "LARP" }),
+      h2(TextField, { key: "badge", label: "Badge image URL (optional)", value: tag.badge ?? "", onChange: (val) => update({ badge: val || void 0 }), placeholder: "https://..." }),
+      h2(TextField, { key: "guild", label: "Server ID the tag opens (optional)", value: tag.guildId ?? "", onChange: (val) => update({ guildId: val || void 0 }), placeholder: "123456789012345678", keyboardType: "numeric" })
+    ]);
+  }
+  function ConnectionsTab({ data, set }) {
+    const connections = data.connections ?? [];
+    const [newType, setNewType] = useState4(CONNECTION_PLATFORMS[0].type);
+    const [newHandle, setNewHandle] = useState4("");
+    const patch = (id, update) => {
+      set("connections", connections.map((c) => c.id === id ? { ...c, ...update } : c));
+    };
+    const remove = (id) => {
+      set("connections", connections.filter((c) => c.id !== id));
+    };
+    const add = () => {
+      const handle = newHandle.trim();
+      if (!handle || connections.length >= MAX_CONNECTIONS)
+        return;
+      const id = connectionId(newType);
+      set("connections", [...connections, { id, enabled: true, type: newType, name: handle, accountId: handle, verified: true }]);
+      setNewHandle("");
+    };
+    return h2(RN.View, { style: { gap: 10 } }, [
+      h2(SwitchRow, {
+        key: "hide",
+        label: "Hide my real connections",
+        subLabel: "Only the custom connections will show on the profile",
+        value: data.hideRealConnections === true,
+        onChange: (val) => set("hideRealConnections", val || void 0)
+      }),
+      h2(SectionLabel, { key: "add" }, "Add a connection"),
+      h2(
+        RN.View,
+        { key: "type", style: wrapStyle },
+        CONNECTION_PLATFORMS.map((p) => h2(Pill, { key: p.type, label: p.label, active: newType === p.type, onPress: () => setNewType(p.type) }))
+      ),
+      h2(TextField, { key: "handle", value: newHandle, onChange: setNewHandle, placeholder: platformOf(newType).placeholder }),
+      h2(
+        RN.TouchableOpacity,
+        { key: "addb", onPress: add, disabled: !newHandle.trim(), style: { backgroundColor: BRAND2, borderRadius: 8, padding: 10, alignItems: "center", opacity: newHandle.trim() ? 1 : 0.5 } },
+        h2(RN.Text, { style: { color: "#fff", fontWeight: "600" } }, "Add")
+      ),
+      ...connections.map((c) => {
+        const url = connectionUrl(c);
+        return h2(RN.View, { key: c.id, style: { gap: 6, borderTopWidth: 1, borderTopColor: themeColor("border"), paddingTop: 8 } }, [
+          h2(RN.View, { style: { flexDirection: "row", alignItems: "center", gap: 8 } }, [
+            h2(RN.View, { style: { flex: 1 } }, [
+              h2(RN.Text, { style: { color: themeColor("text"), fontSize: 15, fontWeight: "600" } }, `${platformOf(c.type).label}: ${c.name}`),
+              url ? h2(RN.Text, { numberOfLines: 1, style: { color: BRAND2, fontSize: 12 } }, url) : null
+            ]),
+            h2(
+              RN.TouchableOpacity,
+              { onPress: () => patch(c.id, { enabled: !c.enabled }), style: { paddingHorizontal: 8 } },
+              h2(RN.Text, { style: { color: c.enabled ? BRAND2 : themeColor("sub"), fontWeight: "700" } }, c.enabled ? "On" : "Off")
+            ),
+            h2(
+              RN.TouchableOpacity,
+              { onPress: () => remove(c.id), style: { paddingHorizontal: 8 } },
+              h2(RN.Text, { style: { color: themeColor("danger"), fontWeight: "700" } }, "✕")
+            )
+          ]),
+          h2(TextField, { label: "Username / ID", value: c.accountId ?? "", onChange: (val) => patch(c.id, { accountId: val }), placeholder: platformOf(c.type).placeholder }),
+          h2(TextField, { label: "Profile link (optional)", value: c.url ?? "", onChange: (val) => patch(c.id, { url: val || void 0 }), placeholder: "https://..." }),
+          h2(SwitchRow, { label: "Verified", value: c.verified, onChange: (val) => patch(c.id, { verified: val }) })
+        ]);
+      })
+    ]);
+  }
+  function CustomProfileEditor({ onClose }) {
+    const me = myId2() ?? "";
+    const [tab, setTab] = useState4("profile");
+    const [data, setData] = useState4(() => accountData(me));
+    const [saving, setSaving] = useState4(false);
+    const [stage, setStage] = useState4(0);
+    useEffect3(() => {
+      if (stage >= LAST_STAGE)
+        return;
+      const timer = setTimeout(() => startTransition(() => setStage((s) => s + 1)), stage ? 16 : 50);
+      return () => clearTimeout(timer);
+    }, [stage]);
+    useEffect3(() => () => {
+      const id = myId2();
+      const saved_ = id ? accountData(id) : null;
+      Promise.all([
+        Promise.resolve().then(() => (init_serverEngine(), serverEngine_exports)).then(({ setServerLarps: setServerLarps3 }) => setServerLarps3(saved_?.serverLooks ?? {})),
+        Promise.resolve().then(() => (init_tagEngine(), tagEngine_exports)).then(({ setFakeTag: setFakeTag2 }) => setFakeTag2(saved_?.fakeTag ?? {}))
+      ]);
+    }, []);
+    const set = useCallback2((key, val) => setData((d) => ({ ...d, [key]: val })), []);
+    const previewName = data.globalName || "Endcord";
+    const shop = useShopCollectibles();
+    const openServers = () => {
+      const ReactAny = React5;
+      setTab("server");
+    };
+    const save = () => {
+      try {
+        setSaving(true);
+        const id = myId2();
+        if (!id)
+          throw new Error("No account is logged in");
+        saveAccount(id, { ...data });
+        showToast("Profile Saved");
+        Promise.resolve().then(() => (init_v(), v_exports)).then(({ emitStores: emitStores2 }) => emitStores2(["UserStore", "UserProfileStore", "MultiAccountStore"]));
+      } catch (e) {
+        toastError(e);
+      } finally {
+        setSaving(false);
+        onClose?.();
+      }
+    };
+    const reset = () => {
+      try {
+        const id = myId2();
+        resetAccount(id);
+        showToast("Profile Reset");
+        Promise.resolve().then(() => (init_v(), v_exports)).then(({ emitStores: emitStores2 }) => emitStores2(["UserStore", "UserProfileStore", "MultiAccountStore"]));
+      } catch (e) {
+        toastError(e);
+      } finally {
+        onClose?.();
+      }
+    };
+    const accounts2 = useMemo2(() => {
+      try {
+        const users = v2.metro.findByStoreName("MultiAccountStore")?.getUsers?.();
+        if (Array.isArray(users) && users.length)
+          return users;
+      } catch {
+      }
+      const meUser = v2.metro.findByStoreName("UserStore")?.getCurrentUser?.();
+      return meUser ? [meUser] : [];
+    }, []);
+    const [accountId, setAccountId] = useState4(me);
+    useEffect3(() => setData(accountData(accountId)), [accountId]);
+    const account = accounts2.find((a) => a?.id === accountId);
+    const tabPage = (() => {
+      switch (tab) {
+        case "profile":
+          return [
+            h2(PresetsBar, { key: "presets", accountId, currentData: data, onLoad: (d) => setData(d) }),
+            h2(TextField, { key: "u", label: "Username", value: data.username ?? "", placeholder: "my_username_00", onChange: (val) => set("username", val) }),
+            h2(TextField, { key: "gn", label: "Display name", value: data.globalName ?? "", placeholder: "My Name", onChange: (val) => set("globalName", val) }),
+            h2(ImageField, { key: "av", label: "Profile picture", value: data.avatar ?? "", onChange: (val) => set("avatar", val), isAvatar: true }),
+            h2(SwitchRow, { key: "n", label: "Simulate Nitro", subLabel: "Enables gradient profile color", value: data.nitro ?? false, onChange: (val) => set("nitro", val || void 0) }),
+            stage >= 1 ? h2(RN.View, { key: "rest", style: { gap: 10 } }, [
+              h2(ImageField, { label: "Banner", value: data.banner ?? "", onChange: (val) => set("banner", val) }),
+              h2(TextField, { label: "Bio", value: data.bio ?? "", placeholder: "My description...", multiline: true, onChange: (val) => set("bio", val) }),
+              h2(TextField, { label: "Pronouns", value: data.pronouns ?? "", placeholder: "he/him", onChange: (val) => set("pronouns", val) }),
+              h2(RN.View, { style: { gap: 6 } }, [
+                h2(SectionLabel, null, "Profile color (Nitro — gradient possible)"),
+                h2(ColorField, { label: "Color 1", value: data.accentColor, placeholder: "#5865f2", onChange: (val) => set("accentColor", val) }),
+                h2(ColorField, { label: "Color 2", value: data.accentColor2, placeholder: "#eb459e (optional)", onChange: (val) => set("accentColor2", val) })
+              ]),
+              h2(DateField, { label: "Account creation date", value: data.createdAt ?? "", onChange: (val) => set("createdAt", val) }),
+              h2(TextField, { label: "Email address (local display)", value: data.email ?? "", placeholder: "exemple@mail.com", keyboardType: "email-address", onChange: (val) => set("email", val) }),
+              h2(TextField, { label: "Phone (local display)", value: data.phone ?? "", placeholder: "+33 6 00 00 00 00", keyboardType: "phone-pad", onChange: (val) => set("phone", val) }),
+              h2(DateField, { label: "Nitro date", value: data.nitroSince ?? "", onChange: (val) => set("nitroSince", val || void 0) })
+            ]) : null
+          ];
+        case "badges":
+          return [
+            h2(BadgePicker, { key: "b", badgeFlags: data.badgeFlags, nitroLevel: data.nitroLevel, boostMonths: data.boostMonths, customBadgeIds: data.customBadgeIds, tieredBadges: data.tieredBadges, oldName: data.oldName, set })
+          ];
+        case "shop":
+          return [
+            stage >= 1 ? h2(RN.View, { key: "deco", style: { gap: 8 } }, [
+              h2(DecorationPicker, { selected: data.decorationAsset, shop: shop.byType[CollectibleType.AVATAR_DECORATION], set }),
+              h2(EffectPicker, { selected: data.profileEffectId, shop: shop.byType[CollectibleType.PROFILE_EFFECT], set })
+            ]) : null,
+            stage >= 2 ? h2(RN.View, { key: "rest", style: { gap: 8 } }, [
+              h2(FramePicker, { selected: data.profileFrameId, shop: shop.byType[CollectibleType.PROFILE_FRAME], set }),
+              h2(NameplatePicker, { selected: data.nameplate?.skuId, shop: shop.byType[CollectibleType.NAMEPLATE], set }),
+              shop.loading ? h2(ThemedText, { muted: true, style: { fontSize: 12 } }, "Loading the Discord shop...") : null,
+              shop.failed ? h2(ThemedText, { muted: true, style: { fontSize: 12 } }, "Couldn't load the Discord shop. Close this and try again.") : null,
+              h2(NameStylePicker, { value: data.displayNameStyles, previewName, set })
+            ]) : null
+          ];
+        case "tag":
+          return [h2(TagTab, { key: "t", data, set })];
+        case "connections":
+          return [h2(ConnectionsTab, { key: "c", data, set })];
+        case "fakedm":
+          return [h2(FakeDMTab, { key: "f", data, set })];
+        case "friends":
+          return [h2(FriendsTab, { key: "fr" })];
+        case "server":
+          return [h2(ServerPage, {
+            key: "s",
+            larps: data.serverLooks ?? {},
+            onChange: (next) => {
+              set("serverLooks", next);
+              Promise.resolve().then(() => (init_serverEngine(), serverEngine_exports)).then(({ setServerLarps: setServerLarps3 }) => setServerLarps3(next));
+            },
+            onClose
+          })];
+        default:
+          return [];
+      }
+    })();
+    return h2(Page, { title: "Custom Profile", onClose }, [
+      // Tab bar
+      h2(
+        RN.ScrollView,
+        { key: "tabs", horizontal: true, showsHorizontalScrollIndicator: false, contentContainerStyle: { gap: 6, paddingBottom: 8 } },
+        TABS.map((t) => h2(Pill, { key: t.id, label: t.label, active: tab === t.id, onPress: () => setTab(t.id) }))
+      ),
+      ...tabPage,
+      tab !== "server" ? h2(RN.View, { key: "note", style: { gap: 4, marginTop: 12 } }, [
+        h2(ThemedText, { muted: true, style: { fontSize: 12 } }, "Visual and local modifications only — persistent between restarts."),
+        h2(ThemedText, { muted: true, style: { fontSize: 12 } }, "Everything here is only on this phone; nothing is sent to Discord.")
+      ]) : null,
+      tab !== "server" ? h2(FooterButtons, {
+        key: "footer",
+        buttons: [
+          { label: "Cancel", onPress: () => onClose?.(), variant: "secondary" },
+          { label: "Reset", onPress: reset, variant: "danger" },
+          { label: "Repair", onPress: () => {
+            repair();
+            onClose?.();
+          }, variant: "secondary" },
+          { label: saving ? "Saving..." : "Save", onPress: save, disabled: saving }
+        ]
+      }) : null
+    ]);
+  }
+  function frameThumbnail(frame) {
+    const layers = Array.isArray(frame.item?.layers) ? frame.item.layers.filter((layer2) => layer2?.id) : [];
+    const placed = (anchor) => layers.find((layer2) => layer2.type === "staple" && layer2.anchor === anchor);
+    const layer = placed("top") ?? placed("bottom") ?? layers.find((l) => l.type === "staple") ?? layers[0];
+    return layer ? `https://cdn.discordapp.com/media/v1/collectibles-shop/${frame.skuId}/${layer.id}/static` : void 0;
+  }
+  var React5, useState4, useEffect3, useMemo2, useCallback2, TABS, NAME_COLOR, BadgePicker, wrapStyle, LAST_STAGE, EFFECT_TILE, EFFECT_ASPECT, getPixelSize, EFFECT_THUMB_WIDTH, DECORATION_TILE, DECORATION_THUMB, NAMEPLATE_TILE, NAMEPLATE_THUMB, FRAME_THUMB, DecorationPicker, EffectPicker, FramePicker, NameplatePicker;
+  var init_Editor = __esm({
+    "src/Editor.ts"() {
+      "use strict";
+      init_connections();
+      init_data();
+      init_fakeDMPage();
+      init_friendEngine();
+      init_v();
+      init_v();
+      init_store();
+      init_uiKit();
+      init_v();
+      init_serverPage();
+      init_data();
+      React5 = v2.metro.common.React;
+      ({ useState: useState4, useEffect: useEffect3, useMemo: useMemo2, useCallback: useCallback2 } = React5);
+      TABS = [
+        { id: "profile", label: "Profile" },
+        { id: "badges", label: "Badges" },
+        { id: "shop", label: "Shop" },
+        { id: "tag", label: "Tag" },
+        { id: "connections", label: "Connections" },
+        { id: "fakedm", label: "Fake DM" },
+        { id: "friends", label: "Friends" },
+        { id: "server", label: "Servers" }
+      ];
+      NAME_COLOR = 10275839;
+      BadgePicker = useCallback2(function BadgePicker2({ set, ...data }) {
+        const selected = data.badgeFlags ?? 0;
+        const nitroType = data.nitroLevel ?? -1;
+        const boostLevel = data.boostMonths ?? -1;
+        const customIds = data.customBadgeIds ?? [];
+        const tiered = data.tieredBadges ?? {};
+        const hasOldName = customIds.includes("oldname");
+        const giftId = customIds.find((x) => GIFT_IDS.includes(x));
+        const toggleSpecial = (id) => set("customBadgeIds", customIds.includes(id) ? customIds.filter((x) => x !== id) : [...customIds, id]);
+        return h2(RN.View, { style: { gap: 10 } }, [
+          h2(SectionLabel, { key: "b" }, "Badges"),
+          h2(
+            RN.View,
+            { key: "bw", style: wrapStyle },
+            BADGES.map((b) => h2(Pill, { key: b.flag, label: b.label, icon: b.icon, active: !!(selected & b.flag), onPress: () => set("badgeFlags", selected ^ b.flag) }))
+          ),
+          h2(SectionLabel, { key: "n" }, "Evolving Nitro Badge"),
+          h2(RN.View, { key: "nw", style: wrapStyle }, [
+            h2(Pill, { key: "none", label: "None", active: nitroType === -1, onPress: () => set("nitroLevel", -1) }),
+            ...NITRO_LEVELS.map((n, i) => h2(Pill, {
+              key: i,
+              label: n.label,
+              icon: n.icon,
+              active: nitroType === i,
+              onPress: () => {
+                set("nitroLevel", i);
+                if (i >= 1)
+                  set("nitro", true);
+              }
+            }))
+          ]),
+          h2(SectionLabel, { key: "s" }, "Special Badges"),
+          h2(RN.View, { key: "sw", style: wrapStyle }, [
+            h2(Pill, { key: "old", label: "Old username", icon: OLD_NAME_BADGE_ICON, active: hasOldName, onPress: () => toggleSpecial("oldname") }),
+            ...["quest", "meadow", "orbs"].map((id) => h2(Pill, {
+              key: id,
+              label: SPECIAL_BADGES[id].label,
+              icon: SPECIAL_BADGES[id].icon,
+              active: customIds.includes(id),
+              onPress: () => toggleSpecial(id)
+            }))
+          ]),
+          hasOldName ? h2(TextField, {
+            key: "oldname",
+            label: "Old username displayed in tooltip",
+            value: data.oldName ?? "",
+            placeholder: "OldUser#0000",
+            onChange: (val) => set("oldName", val)
+          }) : null,
+          h2(SectionLabel, { key: "g" }, "Gifting"),
+          h2(RN.View, { key: "gw", style: wrapStyle }, [
+            h2(Pill, { key: "none", label: "None", active: !giftId, onPress: () => set("customBadgeIds", customIds.filter((x) => !GIFT_IDS.includes(x))) }),
+            ...GIFT_IDS.map((id, i) => h2(Pill, {
+              key: id,
+              label: GIFT_TIER_NAMES[i],
+              icon: SPECIAL_BADGES[id].icon,
+              active: giftId === id,
+              onPress: () => set("customBadgeIds", [...customIds.filter((x) => !GIFT_IDS.includes(x)), id])
+            }))
+          ]),
+          h2(SectionLabel, { key: "bo" }, "Boost Badge (Server Booster)"),
+          h2(RN.View, { key: "bow", style: wrapStyle }, [
+            h2(Pill, { key: "none", label: "None", active: boostLevel === -1, onPress: () => set("boostMonths", -1) }),
+            ...BOOST_LABELS.map((label, i) => h2(Pill, { key: i, label, icon: BOOST_ICONS[i], active: boostLevel === i, onPress: () => set("boostMonths", i) }))
+          ]),
+          ...TIERED_BADGES.map((type) => {
+            const current2 = tiered[type.key] ?? -1;
+            const pickTier = (tier) => {
+              const next = { ...tiered };
+              if (tier < 0)
+                delete next[type.key];
+              else
+                next[type.key] = tier;
+              set("tieredBadges", next);
+            };
+            return h2(RN.View, { key: type.key, style: { gap: 8 } }, [
+              h2(SectionLabel, null, type.label),
+              h2(RN.View, { style: wrapStyle }, [
+                h2(Pill, { label: "None", active: current2 === -1, onPress: () => pickTier(-1) }),
+                ...type.tiers.map((tier, i) => h2(Pill, { key: i, label: tier.label, icon: tier.icon, active: current2 === i, onPress: () => pickTier(i) }))
+              ])
+            ]);
+          })
+        ]);
+      }, []);
+      wrapStyle = { flexDirection: "row", flexWrap: "wrap", gap: 6 };
+      LAST_STAGE = 3;
+      EFFECT_TILE = { width: 64, height: 86 };
+      EFFECT_ASPECT = 880 / 450;
+      getPixelSize = (n) => {
+        try {
+          return RN.PixelRatio.getPixelSizeForLayoutSize(n);
+        } catch {
+          return Math.round(n * 2);
+        }
+      };
+      EFFECT_THUMB_WIDTH = getPixelSize(EFFECT_TILE.width + 6);
+      DECORATION_TILE = { width: 52, height: 52 };
+      DECORATION_THUMB = getPixelSize(DECORATION_TILE.width + 6);
+      NAMEPLATE_TILE = { width: 150, height: 44 };
+      NAMEPLATE_THUMB = { width: getPixelSize(NAMEPLATE_TILE.width * 1.3), height: getPixelSize(NAMEPLATE_TILE.height * 1.3) };
+      FRAME_THUMB = { width: getPixelSize(EFFECT_TILE.width + 6), height: getPixelSize((EFFECT_TILE.width + 6) * EFFECT_TILE.height / EFFECT_TILE.width) };
+      DecorationPicker = useCallback2(function DecorationPicker2({ selected, shop, set }) {
+        const items = useMemo2(() => {
+          const seen = /* @__PURE__ */ new Set();
+          return [...shop.map((dec) => ({ id: dec.skuId, label: dec.name })), ...AVATAR_DECORATIONS].filter((dec) => !seen.has(dec.id) && !!seen.add(dec.id)).map((dec) => ({ id: dec.id, name: dec.label, thumbnail: shopThumbnail(getDecorationUrl(dec.id), DECORATION_THUMB, DECORATION_THUMB) }));
+        }, [shop]);
+        const pick = (id) => set("decorationAsset", selected === id ? void 0 : id);
+        return h2(ShopSection, { label: "Avatar decoration", items, tile: DECORATION_TILE, selected, onPick: pick, onNone: () => set("decorationAsset", void 0) });
+      }, []);
+      EffectPicker = useCallback2(function EffectPicker2({ selected, shop, set }) {
+        const items = useMemo2(() => shop.map(({ skuId, name, item }) => {
+          const preview = item.thumbnailPreviewSrc ?? item.staticFrameSrc ?? item.reducedMotionSrc;
+          return { id: skuId, name, thumbnail: typeof preview === "string" ? shopThumbnail(preview, EFFECT_THUMB_WIDTH, EFFECT_THUMB_WIDTH * EFFECT_ASPECT) : void 0 };
+        }), [shop]);
+        const pick = (id) => set("profileEffectId", selected === id ? void 0 : id);
+        return h2(ShopSection, { label: "Profile Effect", items, tile: EFFECT_TILE, selected, onPick: pick, onNone: () => set("profileEffectId", void 0) });
+      }, []);
+      FramePicker = useCallback2(function FramePicker2({ selected, shop, set }) {
+        const items = useMemo2(() => shop.map((frame) => {
+          const image = shopThumbnail(getDecorationUrl(frame.skuId), FRAME_THUMB.width, FRAME_THUMB.height);
+          const layer = frameThumbnail(frame);
+          return { id: frame.skuId, name: frame.name, thumbnail: layer ? shopThumbnail(layer, FRAME_THUMB.width, FRAME_THUMB.height) : image, fallback: layer ? image : void 0 };
+        }), [shop]);
+        const pick = (id) => set("profileFrameId", selected === id ? void 0 : id);
+        return h2(ShopSection, { label: "Profile frame", items, tile: EFFECT_TILE, selected, onPick: pick, onNone: () => set("profileFrameId", void 0) });
+      }, []);
+      NameplatePicker = useCallback2(function NameplatePicker2({ selected, shop, set }) {
+        const items = useMemo2(() => shop.map((plate) => ({
+          id: plate.skuId,
+          name: plate.name,
+          thumbnail: shopThumbnail(getDecorationUrl(plate.skuId), NAMEPLATE_THUMB.width, NAMEPLATE_THUMB.height)
+        })), [shop]);
+        const pick = (id) => {
+          const plate = shop.find((p) => p.skuId === id);
+          set("nameplate", selected === id || !plate ? void 0 : { skuId: plate.skuId, asset: plate.item.asset, label: plate.item.label, palette: plate.item.palette });
+        };
+        return h2(ShopSection, { label: "Nameplate", items, tile: NAMEPLATE_TILE, selected, onPick: pick, onNone: () => set("nameplate", void 0) });
+      }, []);
+    }
+  });
+
+  // src/index.ts
+  var src_exports = {};
+  __export(src_exports, {
+    default: () => src_default
+  });
+
+  // src/badges.ts
+  init_v();
+  var findByNameMetro = (name, defaultExp) => {
+    try {
+      return v2.metro.findByName(name, defaultExp);
+    } catch {
+      return void 0;
+    }
+  };
+  var PROFILE_ID_PREFIX = "ec_cp_";
+  var ID_BASE = 9e4;
+  var ID_SPAN = 9e3;
+  var idCache = /* @__PURE__ */ new Map();
+  function badgeTypeId(key) {
+    let id = idCache.get(key);
+    if (id == null) {
+      let hash = 0;
+      for (let i = 0; i < key.length; i++)
+        hash = hash * 31 + key.charCodeAt(i) >>> 0;
+      id = ID_BASE + hash % ID_SPAN;
+      idCache.set(key, id);
+    }
+    return id;
+  }
+  var isOurId = (id) => typeof id === "number" && id >= ID_BASE && id < ID_BASE + ID_SPAN;
+  var active = [];
+  var layout = {};
+  var currentUser = () => void 0;
+  var saveLayout = () => {
+  };
+  var entryCache = /* @__PURE__ */ new Map();
+  var BadgeDirectoryStore = () => {
+    try {
+      return v2.metro.findByStoreName("BadgeDirectoryStore");
+    } catch {
+      return void 0;
+    }
+  };
+  function emitCatalogChange() {
+    try {
+      BadgeDirectoryStore()?.emitChange?.();
+    } catch {
+    }
+  }
+  var badgeTypes = () => {
+    try {
+      const mod = v2.metro.findByFilePath?.("../discord_common/js/shared/shared-constants/BadgeId.tsx");
+      return mod?.BadgeId;
+    } catch {
+      return void 0;
+    }
+  };
+  function setManagedBadges(badges) {
+    active = badges;
+    const types = badgeTypes();
+    for (const b of badges) {
+      const id = badgeTypeId(b.key);
+      const name = (PROFILE_ID_PREFIX + b.key).toUpperCase();
+      try {
+        if (types) {
+          types[id] = name;
+          types[name] = id;
+        }
+      } catch {
+      }
+    }
+    emitCatalogChange();
+  }
+  function setBadgeLayout(next) {
+    layout = next;
+    emitCatalogChange();
+  }
+  function catalogEntry(b, hidden) {
+    const cacheKey = `${b.key}\0${hidden}\0${b.label}\0${b.icon}`;
+    let entry = entryCache.get(cacheKey);
+    if (!entry) {
+      entry = {
+        badge_id: badgeTypeId(b.key),
+        owned: true,
+        hidden,
+        name: b.label,
+        description: b.label,
+        simple_icon_url: b.icon,
+        simple_icon_raster_url: b.icon,
+        complex_icon_static_url: b.icon,
+        tiers: [],
+        current_tier: null,
+        next_tier: null,
+        requirements: [],
+        progress: [],
+        tier_obtained_at: {},
+        obtained_at: null
+      };
+      entryCache.set(cacheKey, entry);
+    }
+    return entry;
+  }
+  function sortByLayout(items, typeIdOf) {
+    const { order } = layout;
+    if (!order?.length)
+      return items;
+    const rank = new Map(order.map((id, i) => [id, i]));
+    const ordered = items.filter((it) => rank.has(typeIdOf(it))).sort((a, b) => rank.get(typeIdOf(a)) - rank.get(typeIdOf(b)));
+    let next = 0;
+    return items.map((it) => rank.has(typeIdOf(it)) ? ordered[next++] : it);
+  }
+  function applyLayout(badges) {
+    const hidden = new Set(layout.hidden ?? []);
+    const typeIdOf = (b) => b.id.startsWith(PROFILE_ID_PREFIX) ? badgeTypeId(b.id.slice(PROFILE_ID_PREFIX.length)) : void 0;
+    return sortByLayout(badges.filter((b) => !hidden.has(typeIdOf(b))), typeIdOf);
+  }
+  function stripOurIds(body) {
+    if (!body || typeof body !== "object")
+      return false;
+    let found2 = false;
+    for (const [field, value] of Object.entries(body)) {
+      if (Array.isArray(value) && value.some(isOurId)) {
+        found2 = true;
+        if (/hid/i.test(field))
+          layout.hidden = value.filter(isOurId);
+        else
+          layout.order = [...value];
+        const rest = value.filter((v3) => !isOurId(v3));
+        if (rest.length)
+          body[field] = rest;
+        else
+          delete body[field];
+      } else if (value && typeof value === "object" && !Array.isArray(value)) {
+        found2 = stripOurIds(value) || found2;
+      }
+    }
+    return found2;
+  }
+  function startBadgeManagement(options2) {
+    ({ currentUser, saveLayout } = options2);
+    const unpatches5 = [];
+    let storePatchOk = false;
+    const badgeStore = BadgeDirectoryStore();
+    if (typeof badgeStore?.getBadges === "function") {
+      storePatchOk = true;
+      unpatches5.push(v2.patcher.instead("getBadges", badgeStore, function(args, original) {
+        const real = original.apply(this, args);
+        const me = currentUser();
+        if (!active.length || (args[0] ?? me) !== me || !Array.isArray(real) || !real.length)
+          return real;
+        const hidden = new Set(layout.hidden ?? []);
+        return sortByLayout(active.map((b) => catalogEntry(b, hidden.has(badgeTypeId(b.key)))), (e) => e.badge_id);
+      }));
+    }
+    if (typeof badgeStore?.getBadgeById === "function") {
+      unpatches5.push(v2.patcher.instead("getBadgeById", badgeStore, function(args, original) {
+        const [id, userId] = args;
+        if (isOurId(id) && (userId ?? currentUser()) === currentUser()) {
+          const b = active.find((x) => badgeTypeId(x.key) === id);
+          if (b)
+            return catalogEntry(b, layout.hidden?.includes(id) ?? false);
+        }
+        return original.apply(this, args);
+      }));
+    }
+    const httpModule = props2("getAPIBaseURL", "get");
+    for (const method of ["patch", "put", "post"]) {
+      if (typeof httpModule?.[method] !== "function")
+        continue;
+      try {
+        unpatches5.push(v2.patcher.instead(method, httpModule, function(args, original) {
+          const req = args[0];
+          try {
+            if (active.length && currentUser() && req && typeof req === "object" && req.body && stripOurIds(req.body)) {
+              saveLayout(layout);
+              emitCatalogChange();
+              if (/badge/i.test(String(req.url)) && !Object.keys(req.body).length) {
+                return Promise.resolve({ ok: true, status: 200, body: {}, headers: {} });
+              }
+            }
+          } catch {
+          }
+          return original.apply(this, args);
+        }));
+      } catch {
+      }
+    }
+    return () => {
+      for (const off of unpatches5.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+    };
+  }
+  var sources = /* @__PURE__ */ new Map();
+  function linkedBadge(id, description, uri) {
+    sources.set(id, uri);
+    return { id, description, icon: "dummy", iconSrc: uri };
+  }
+  var isPluginBadge = (badge) => typeof badge?.id === "string" && sources.has(badge.id);
+  var extenders = /* @__PURE__ */ new Map();
+  function extendProfileBadges(key, extend) {
+    extenders.set(key, extend);
+    return () => {
+      extenders.delete(key);
+    };
+  }
+  function patchProfileBadges() {
+    const unpatches5 = [];
+    try {
+      const useBadges = findByNameMetro("useBadges", false);
+      if (typeof useBadges?.default === "function") {
+        unpatches5.push(v2.patcher.instead("default", useBadges, function(args, original) {
+          let result = original.apply(this, args);
+          const userId = args[0]?.userId;
+          if (!userId || !Array.isArray(result))
+            return result;
+          for (const [, extend] of extenders) {
+            try {
+              result = extend(userId, result);
+            } catch (e) {
+              console.error("[CustomProfile] couldn't change the badges", e);
+            }
+          }
+          return result;
+        }));
+      }
+      const withSource = (props_) => {
+        const uri = props_?.id && sources.get(props_.id);
+        return uri ? { ...props_, source: { uri } } : props_;
+      };
+      const badge = findByNameMetro("ProfileBadge", false);
+      if (typeof badge?.default === "function") {
+        unpatches5.push(v2.patcher.before("default", badge, (args) => void (args[0] = withSource(args[0]))));
+      } else {
+        const runtime = props2("jsx", "jsxs");
+        const check = (args) => {
+          const type = args[0];
+          const name = typeof type === "function" ? type.name : type?.type?.name;
+          if (name === "ProfileBadge")
+            args[1] = withSource(args[1]);
+        };
+        if (runtime)
+          unpatches5.push(v2.patcher.before("jsx", runtime, check), v2.patcher.before("jsxs", runtime, check));
+      }
+      const ids = props2("resolveProfileBadgeId");
+      for (const key of ["resolveProfileBadgeId", "toProfileBadgeLegacyId"]) {
+        if (typeof ids?.[key] === "function") {
+          unpatches5.push(v2.patcher.instead(key, ids, function(args, original) {
+            return typeof args[0] === "string" && sources.has(args[0]) ? args[0] : original.apply(this, args);
+          }));
+        }
+      }
+    } catch (e) {
+      console.warn("[CustomProfile] Discord's profile badges couldn't be patched", e);
+    }
+    return () => unpatches5.forEach((u) => {
+      try {
+        u();
+      } catch {
+      }
+    });
+  }
+
+  // src/profileEngine.ts
+  init_data();
+  init_connections();
+  init_tagEngine();
+  init_store();
+  init_v();
+  init_v();
+  var OUR_DECORATIONS = new Set(AVATAR_DECORATIONS.map((d) => d.id));
+  var SHOP_SKU = /^\d{17,20}$/;
+  var DATE_SUFFIX = "T12:00:00Z";
+  var nameStyleIds = null;
+  var nameStyleIdsTriedAt = 0;
+  function knownNameStyle(styles) {
+    if (!styles || !Array.isArray(styles.colors) || !styles.colors.length)
+      return void 0;
+    if (!nameStyleIds && Date.now() - nameStyleIdsTriedAt > 3e4) {
+      nameStyleIdsTriedAt = Date.now();
+      const fonts = new Set(nameFonts().map((option) => option.id)), effects = new Set(nameEffects().map((option) => option.id));
+      if (fonts.size && effects.size)
+        nameStyleIds = { fonts, effects };
+    }
+    if (!nameStyleIds?.fonts.has(styles.fontId) || !nameStyleIds.effects.has(styles.effectId))
+      return void 0;
+    return { fontId: styles.fontId, effectId: styles.effectId, colors: styles.colors.slice(0, 2) };
+  }
+  var palettes = null;
+  var palettesTriedAt = 0;
+  function knownPalettes() {
+    if (!palettes && Date.now() - palettesTriedAt > 3e4) {
+      palettesTriedAt = Date.now();
+      palettes = nameplatePalettes();
+    }
+    return palettes ?? KNOWN_PALETTES;
+  }
+  function knownNameplate(plate, pickedHere) {
+    if (!plate)
+      return void 0;
+    try {
+      const products = store("CollectiblesCategoryStore")?.products;
+      const product = products instanceof Map ? products.get(plate.skuId) : void 0;
+      const item = product?.items?.length === 1 ? product.items[0] : void 0;
+      if (item?.type === CollectibleType.NAMEPLATE && typeof item.asset === "string" && typeof item.palette === "string") {
+        return { skuId: plate.skuId, asset: item.asset, label: typeof item.label === "string" ? item.label : void 0, palette: item.palette };
+      }
+    } catch {
+    }
+    return pickedHere || plate.palette && knownPalettes().has(plate.palette) ? plate : void 0;
+  }
+  function monthsAgo(months) {
+    const date = /* @__PURE__ */ new Date();
+    date.setMonth(date.getMonth() - months);
+    return date;
+  }
+  var fakeCache = /* @__PURE__ */ new Map();
+  var building = /* @__PURE__ */ new WeakSet();
+  function userIfStaffWorks(fake, raw) {
+    try {
+      if (!fake || fake === raw)
+        return fake || raw;
+      if (typeof raw?.isStaff === "function" && typeof fake.isStaff !== "function")
+        return raw;
+      return fake;
+    } catch {
+      return raw;
+    }
+  }
+  function fakeUser(user, forceMe) {
+    if (!user || user.__cp_isClone || building.has(user))
+      return user;
+    const pd = getProfileDataFor(user.id);
+    if (!pd)
+      return user;
+    const cached = fakeCache.get(user.id);
+    if (cached && cached.v === dataVersion() && cached.src === user)
+      return cached.fake;
+    building.add(user);
+    try {
+      const isMe = forceMe ?? user.id === myId3();
+      const real = user.__cp_origUser || user;
+      const realUsername = real.username;
+      const realGlobalName = real.globalName;
+      const clone = Object.create(Object.getPrototypeOf(real));
+      const setProp = (k, val, enumerable = true) => Object.defineProperty(clone, k, { value: val, writable: true, configurable: true, enumerable });
+      for (const key of Reflect.ownKeys(real)) {
+        if (key === "username" || key === "globalName" || key === "displayName" || key === "discriminator" || key === "__cp_isClone" || key === "__cp_origUser" || key === "primaryGuild")
+          continue;
+        const desc = Object.getOwnPropertyDescriptor(real, key);
+        if (!desc)
+          continue;
+        if ("value" in desc)
+          Object.defineProperty(clone, key, { value: desc.value, writable: true, configurable: true, enumerable: !!desc.enumerable });
+        else
+          Object.defineProperty(clone, key, { get: desc.get, set: desc.set ?? (() => {
+          }), configurable: true, enumerable: !!desc.enumerable });
+      }
+      setProp("__cp_isClone", true, false);
+      setProp("__cp_origUser", real, false);
+      const fakeUsername = pd.username || realUsername;
+      const fakeGlobal = isMe && pd.globalName ? pd.globalName : realGlobalName;
+      const fakeDisplay = isMe && pd.globalName ? pd.globalName : realGlobalName || realUsername;
+      setProp("username", fakeUsername);
+      setProp("globalName", fakeGlobal);
+      setProp("displayName", fakeDisplay);
+      setProp("discriminator", "0");
+      if (pd.email && isMe)
+        setProp("email", pd.email);
+      if (pd.phone && isMe)
+        setProp("phone", pd.phone);
+      setProp("getTag", () => fakeUsername, false);
+      setProp("getGlobalName", () => fakeGlobal, false);
+      setProp("hasUniqueUsername", () => true, false);
+      setProp("isPomelo", () => true, false);
+      setProp("hasHadPomelo", () => true, false);
+      setProp("toString", () => fakeDisplay, false);
+      if (pd.createdAt)
+        setProp("createdAt", new Date(pd.createdAt + DATE_SUFFIX));
+      if (pd.decorationAsset) {
+        const decoration = { asset: pd.decorationAsset, skuId: pd.decorationAsset };
+        setProp("avatarDecoration", decoration);
+        setProp("avatarDecorationData", decoration);
+      }
+      const nameplate = knownNameplate(pd.nameplate, isSavedHere(user.id));
+      if (nameplate)
+        setProp("collectibles", { ...real.collectibles, nameplate: { ...nameplate, expiresAt: null } });
+      const nameStyle = knownNameStyle(pd.displayNameStyles);
+      if (nameStyle)
+        setProp("displayNameStyles", nameStyle);
+      if (isMe) {
+        const tag = getFakeTag();
+        const primaryGuild = tag.tag?.trim() ? {
+          tag: tag.tag.trim().slice(0, 5).toUpperCase(),
+          badge: tag.badge?.trim() || null,
+          identityEnabled: true,
+          identityGuildId: /^\d{5,25}$/.test(tag.guildId ?? "") ? tag.guildId : "0",
+          id: /^\d{5,25}$/.test(tag.guildId ?? "") ? tag.guildId : "0"
+        } : real.primaryGuild;
+        if (primaryGuild)
+          setProp("primaryGuild", primaryGuild);
+      }
+      const flags = pd.badgeFlags != null && pd.badgeFlags > 0 ? pd.badgeFlags : void 0;
+      setProp("publicFlags", flags ?? real.publicFlags);
+      setProp("flags", flags ?? real.flags);
+      if (wantsNitroLook(pd)) {
+        setProp("premiumSince", nitroSinceDate(pd));
+        const boost = pd.boostMonths ?? -1;
+        setProp("premiumGuildSince", boost >= 0 ? monthsAgo(BOOST_MONTHS[boost] ?? 1) : null);
+      } else if (pd.nitro === false) {
+        setProp("premiumType", null);
+        setProp("premiumSince", null);
+        setProp("premiumGuildSince", null);
+      }
+      if (fakeCache.size > 250)
+        fakeCache.clear();
+      fakeCache.set(user.id, { v: dataVersion(), src: user, fake: clone });
+      return clone;
+    } catch {
+      return user;
+    } finally {
+      building.delete(user);
+    }
+  }
+  function shownName(user, pd, isMe) {
+    if (isMe && pd.globalName)
+      return pd.globalName;
+    if (pd.username && !user?.globalName)
+      return pd.username;
+    return void 0;
+  }
+  var BANNER_MARKER = "endcord_custom_banner";
+  var mergeCache = /* @__PURE__ */ new WeakMap();
+  function mergeRecord(source, merged, key) {
+    const hit = mergeCache.get(source);
+    if (hit?.key === key)
+      return hit.out;
+    const out = Object.create(Object.getPrototypeOf(source));
+    for (const k of Reflect.ownKeys(source)) {
+      const desc = Object.getOwnPropertyDescriptor(source, k);
+      if (desc)
+        Object.defineProperty(out, k, { ...desc, configurable: true });
+    }
+    for (const [k, val] of Object.entries(merged))
+      Object.defineProperty(out, k, { value: val, writable: true, configurable: true, enumerable: true });
+    mergeCache.set(source, { key, out });
+    return out;
+  }
+  function hookProfile(profile, userId) {
+    if (!profile || !userId)
+      return profile;
+    const pd = getProfileDataFor(userId);
+    if (!pd)
+      return profile;
+    try {
+      const merged = {};
+      if (pd.bio)
+        merged.bio = pd.bio;
+      if (pd.pronouns)
+        merged.pronouns = pd.pronouns;
+      if (pd.accentColor != null)
+        merged.accentColor = pd.accentColor;
+      if (pd.banner) {
+        merged.banner = BANNER_MARKER;
+        merged.premiumType = 2;
+      }
+      if (pd.decorationAsset) {
+        const decoration = { asset: pd.decorationAsset, skuId: pd.decorationAsset };
+        merged.avatarDecoration = decoration;
+        merged.avatarDecorationData = decoration;
+      }
+      if (pd.profileEffectId) {
+        merged.profileEffectId = pd.profileEffectId;
+        merged.profileEffect = { expireAt: null, skuId: pd.profileEffectId };
+        merged.premiumType ?? (merged.premiumType = 2);
+      }
+      if (pd.profileFrameId) {
+        merged.profileFrame = { expiresAt: null, skuId: pd.profileFrameId };
+        merged.premiumType ?? (merged.premiumType = 2);
+      }
+      if (wantsNitroLook(pd)) {
+        merged.premiumType = 2;
+        if (pd.accentColor != null)
+          merged.themeColors = [pd.accentColor, pd.accentColor2 ?? pd.accentColor];
+        merged.premiumSince = nitroSinceDate(pd);
+        const boost = pd.boostMonths ?? -1;
+        merged.premiumGuildSince = boost >= 0 ? monthsAgo(BOOST_MONTHS[boost] ?? 1) : null;
+      } else if (pd.nitro === false) {
+        merged.premiumType = profile.premiumType ?? null;
+        merged.premiumSince = profile.premiumSince ?? null;
+        merged.premiumGuildSince = profile.premiumGuildSince ?? null;
+      }
+      if (hasCustomBadgesConfigured(pd)) {
+        merged.badges = [];
+        if (pd.badgeFlags != null && pd.badgeFlags > 0)
+          merged.publicFlags = pd.badgeFlags;
+      }
+      const connectedAccounts = buildConnectedAccounts(pd, profile.connectedAccounts);
+      if (connectedAccounts)
+        merged.connectedAccounts = connectedAccounts;
+      return mergeRecord(profile, merged, `${userId}:${dataVersion()}`);
+    } catch {
+      return profile;
+    }
+  }
+  var unpatches2 = [];
+  function startProfileEngine(onChange3, logger2) {
+    const cleanup = (fn) => {
+      const list = Array.isArray(fn) ? fn : [fn];
+      unpatches2.push(...list);
+    };
+    const optional = (what, fn) => {
+      try {
+        fn();
+      } catch (e) {
+        (logger2?.warn ?? console.warn)(`${what} couldn't be set up, the rest of the profile still works`, e);
+      }
+    };
+    const users = store("UserStore");
+    if (typeof users?.getCurrentUser !== "function") {
+      (logger2?.warn ?? console.warn)("Discord's user store wasn't found; CustomProfile is off");
+      return () => {
+      };
+    }
+    let lastReal, lastFake, lastVersion = -1;
+    cleanup(v2.patcher.after("getCurrentUser", users, (_args, raw) => {
+      if (!raw)
+        return raw;
+      const real = raw.__cp_isClone ? raw.__cp_origUser ?? raw : raw;
+      if (real === lastReal && lastVersion === dataVersion() && lastFake)
+        return lastFake;
+      lastReal = real;
+      lastVersion = dataVersion();
+      lastFake = userIfStaffWorks(fakeUser(real, true), real);
+      return lastFake;
+    }));
+    if (typeof users.getUser === "function")
+      cleanup(v2.patcher.after("getUser", users, ([id], user) => {
+        if (!user || !getProfileDataFor(id))
+          return user;
+        return userIfStaffWorks(fakeUser(user, id === myId3()), user);
+      }));
+    const names = props2("useName", "getGlobalName") ?? props2("getUserTag", "getGlobalName");
+    const nameOf = (user, name) => {
+      const pd = user?.id && getProfileDataFor(user.id);
+      return pd ? shownName(user, pd, user.id === myId3()) ?? name : name;
+    };
+    for (const key of ["getName", "useName"]) {
+      if (typeof names?.[key] === "function")
+        cleanup(v2.patcher.after(key, names, ([user], name) => nameOf(user, name)));
+    }
+    if (typeof names?.getGlobalName === "function")
+      cleanup(v2.patcher.after("getGlobalName", names, ([user], name) => {
+        const pd = user?.id === myId3() && getProfileDataFor(user.id);
+        return pd && pd.globalName || name;
+      }));
+    if (typeof names?.getUserTag === "function")
+      cleanup(v2.patcher.after("getUserTag", names, ([user], tag) => {
+        const pd = user?.id && getProfileDataFor(user.id);
+        return pd && pd.username || tag;
+      }));
+    const profiles = store("UserProfileStore");
+    if (typeof profiles?.getUserProfile === "function")
+      cleanup(v2.patcher.after("getUserProfile", profiles, ([id], profile) => hookProfile(profile, id)));
+    if (typeof profiles?.getGuildMemberProfile === "function")
+      cleanup(v2.patcher.after("getGuildMemberProfile", profiles, ([id], profile) => hookProfile(profile, id)));
+    const avatarOf = (user) => sizedPicture(getProfileDataFor(user?.id ?? user?.userId)?.avatar, 512, 512);
+    const icons = props2("getUserAvatarURL", "getUserAvatarSource") ?? props2("getUserAvatarURL");
+    if (typeof icons?.getUserAvatarURL === "function")
+      cleanup(v2.patcher.after("getUserAvatarURL", icons, ([user], url) => avatarOf(user) ?? url));
+    if (typeof icons?.getUserAvatarSource === "function")
+      cleanup(v2.patcher.after("getUserAvatarSource", icons, ([user], source) => {
+        const url = avatarOf(user);
+        return url ? { uri: url } : source;
+      }));
+    const patchUserProto = (proto) => {
+      if (typeof proto?.getAvatarURL === "function")
+        cleanup(v2.patcher.after("getAvatarURL", proto, function(_args, url) {
+          return avatarOf(this) ?? url;
+        }));
+      if (typeof proto?.getAvatarSource === "function")
+        cleanup(v2.patcher.after("getAvatarSource", proto, function(_args, source) {
+          const url = avatarOf(this);
+          return url ? { uri: url } : source;
+        }));
+    };
+    const me = users.getCurrentUser();
+    if (me)
+      patchUserProto(Object.getPrototypeOf(me.__cp_origUser ?? me));
+    else {
+      const listener = () => {
+        dispatcher().unsubscribe("CONNECTION_OPEN", listener);
+        const user = users.getCurrentUser();
+        if (user)
+          patchUserProto(Object.getPrototypeOf(user.__cp_origUser ?? user));
+      };
+      dispatcher().subscribe("CONNECTION_OPEN", listener);
+      cleanup(() => dispatcher().unsubscribe("CONNECTION_OPEN", listener));
+    }
+    const bannerOf = (id) => sizedPicture(getProfileDataFor(id)?.banner, 1200, 480);
+    const banners = props2("getUserBannerURL");
+    if (typeof banners?.getUserBannerURL === "function")
+      cleanup(v2.patcher.after("getUserBannerURL", banners, ([arg], url) => bannerOf(arg?.id ?? arg?.userId) ?? url));
+    const DisplayProfile = props2("userId", "getBannerURL") ?? (() => {
+      try {
+        return v2.metro.findByFilePath?.("modules/user_profile/DisplayProfile.tsx")?.default;
+      } catch {
+        return void 0;
+      }
+    })();
+    if (typeof DisplayProfile?.prototype?.getBannerURL === "function")
+      cleanup(v2.patcher.after("getBannerURL", DisplayProfile.prototype, function(_args, url) {
+        return bannerOf(this?.userId) ?? url;
+      }));
+    const decorations = props2("getAvatarDecorationURL");
+    if (typeof decorations?.getAvatarDecorationURL === "function")
+      cleanup(v2.patcher.instead("getAvatarDecorationURL", decorations, function(args, original) {
+        const opts = args[0];
+        const custom = getProfileDataFor(opts?.userId)?.decorationAsset;
+        if (typeof custom === "string" && custom)
+          return getDecorationUrl(custom, custom.startsWith("a_"));
+        const asset = opts?.avatarDecoration?.asset;
+        if (typeof asset === "string" && (OUR_DECORATIONS.has(asset) || SHOP_SKU.test(asset)))
+          return getDecorationUrl(asset);
+        return original.apply(this, args);
+      }));
+    const snowflakes = props2("extractTimestamp");
+    if (typeof snowflakes?.extractTimestamp === "function")
+      cleanup(v2.patcher.instead("extractTimestamp", snowflakes, function(args, original) {
+        const id = myId3();
+        const createdAt = args[0] === id ? getProfileDataFor(id)?.createdAt : void 0;
+        return createdAt ? new Date(createdAt + DATE_SUFFIX).getTime() : original.apply(this, args);
+      }));
+    const accounts2 = store("MultiAccountStore");
+    for (const key of ["getUsers", "getValidUsers"]) {
+      if (typeof accounts2?.[key] !== "function")
+        continue;
+      let lastRaw, lastPatched, lastV = -1;
+      cleanup(v2.patcher.after(key, accounts2, (_args, list) => {
+        if (!Array.isArray(list))
+          return list;
+        if (list === lastRaw && lastV === dataVersion() && lastPatched)
+          return lastPatched;
+        lastRaw = list;
+        lastV = dataVersion();
+        lastPatched = list.map((u) => u?.id && getProfileDataFor(u.id) ? fakeUser(u, true) : u);
+        return lastPatched;
+      }));
+    }
+    const refreshBadges = () => optional("Badges", () => {
+      const id = myId3();
+      const pd = getProfileDataFor(id);
+      setManagedBadges(pd ? buildBadges(pd) : []);
+    });
+    optional("Badges", () => {
+      cleanup(startBadgeManagement({ currentUser: myId3, saveLayout: (layout2) => {
+        const id = myId3();
+        if (id)
+          saved.layouts = { ...saved.layouts, [id]: layout2 };
+      } }));
+      setBadgeLayout(layoutOf(myId3()));
+      refreshBadges();
+      cleanup(extendProfileBadges("custom-profile", (userId, badges) => {
+        const pd = getProfileDataFor(userId);
+        if (!pd || !hasCustomBadgesConfigured(pd))
+          return badges;
+        const isMe = userId === myId3();
+        const ours = buildBadges(pd).map((b) => linkedBadge(isMe ? profileBadgeId(b.key) : `${profileBadgeId(b.key)}_${userId}`, b.label, b.icon));
+        const others = badges.filter((b) => isPluginBadge(b) && !String(b.id).startsWith(PROFILE_ID_PREFIX));
+        return [...isMe ? applyLayout(ours) : ours, ...others];
+      }));
+      cleanup(patchProfileBadges());
+    });
+    optional("Connections", () => {
+      installConnectionLinkPatch();
+      const connectedAccountsStore = store("ConnectedAccountsStore");
+      if (typeof connectedAccountsStore?.getAccounts === "function" && !connectedAccountsStore.__cp_patched) {
+        connectedAccountsStore.__cp_patched = true;
+        let lastReal2 = null, lastPd = null, lastVersion2 = -1, lastBuilt = null;
+        cleanup(v2.patcher.after("getAccounts", connectedAccountsStore, (_args, real) => {
+          const id = myId3();
+          const pd = getProfileDataFor(id);
+          if (!pd)
+            return real;
+          if (real === lastReal2 && pd === lastPd && lastVersion2 === dataVersion() && lastBuilt)
+            return lastBuilt;
+          const built = buildConnectedAccounts(pd, real);
+          lastReal2 = real;
+          lastPd = pd;
+          lastVersion2 = dataVersion();
+          lastBuilt = built ?? real;
+          return lastBuilt;
+        }));
+      }
+    });
+    optional("Clan tag", () => {
+      cleanup(startTagPatches());
+    });
+    const redraw = () => {
+      fakeCache.clear();
+      lastFake = void 0;
+      emitStores(["UserStore", "UserProfileStore", "MultiAccountStore"]);
+      refreshBadges();
+      onChange3();
+    };
+    cleanup(subscribeConnection(() => {
+      syncFromSaved();
+      redraw();
+    }));
+    syncFromSaved();
+    redraw();
+    return () => {
+      for (const off of unpatches2.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+      fakeCache.clear();
+      mergeCache.clear?.();
+      emitStores(["UserStore", "UserProfileStore", "MultiAccountStore"]);
+    };
+  }
+  function syncFromSaved() {
+    const id = myId3();
+    setFakeTag(id ? saved.accounts?.[id]?.fakeTag ?? {} : {});
+  }
+  function subscribeConnection(cb) {
+    const listener = () => {
+      try {
+        cb();
+      } catch (e) {
+        console.error("[CustomProfile] connection listener failed", e);
+      }
+    };
+    dispatcher().subscribe("CONNECTION_OPEN", listener);
+    return () => dispatcher().unsubscribe("CONNECTION_OPEN", listener);
+  }
+  function startTagPatches() {
+    const users = store("UserStore");
+    const offs = [];
+    if (typeof users?.getCurrentUser === "function") {
+      let lastSource = null, lastKey = "", lastWrapped = null;
+      offs.push(v2.patcher.after("getCurrentUser", users, (_args, user) => {
+        if (!user)
+          return user;
+        const tag = getFakeTag();
+        const guildId = (tag.guildId ?? "").trim();
+        const fake = tag.tag?.trim() ? {
+          tag: tag.tag.trim().slice(0, 5).toUpperCase(),
+          badge: tag.badge?.trim() || null,
+          identityEnabled: true,
+          identityGuildId: /^\d{5,25}$/.test(guildId) ? guildId : "0",
+          id: /^\d{5,25}$/.test(guildId) ? guildId : "0"
+        } : null;
+        if (!fake)
+          return user;
+        const key = `${fake.tag}\0${fake.badge ?? ""}\0${fake.identityGuildId}`;
+        if (user === lastSource && key === lastKey && lastWrapped)
+          return lastWrapped;
+        const wrapped = Object.create(Object.getPrototypeOf(user));
+        for (const key2 of Object.getOwnPropertyNames(user)) {
+          const desc = Object.getOwnPropertyDescriptor(user, key2);
+          if (desc)
+            Object.defineProperty(wrapped, key2, desc);
+        }
+        if (user.__cp_origUser)
+          wrapped.__cp_origUser = user.__cp_origUser;
+        wrapped.primaryGuild = fake;
+        lastSource = user;
+        lastKey = key;
+        lastWrapped = wrapped;
+        return wrapped;
+      }));
+    }
+    return () => offs.forEach((off) => {
+      try {
+        off();
+      } catch {
+      }
+    });
+  }
+
+  // src/index.ts
+  init_serverEngine();
+  init_fakeDMEngine();
+  init_friendEngine();
+  init_tagEngine();
+  init_store();
+  init_v();
+
+  // src/sharing.ts
+  init_v();
+
+  // src/sharingFormat.ts
+  var PREFIX = "ecp1 ";
+  var MAX_CONTENT = 2e3;
+  var DISCORD_CDN = /^https:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/[^\s"'<>]+$/;
+  var TOKEN = /^[\w.-]{1,80}$/;
+  var SNOWFLAKE2 = /^\d{1,25}$/;
+  var ASSET_PATH = /^(?!.*\.\.)[\w\-./]{1,160}$/;
+  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+  var DECORATION = /^[A-Za-z0-9_-]{1,80}$/;
+  var PALETTE = /^[a-z][a-z_]{0,23}$/;
+  var MAX_PICTURE_LINK = 1024;
+  var HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u2060\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  var HIDDEN_IN_BIO = /[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u2060\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  var isObjectsOwnName = (key) => key in {} || UNSAFE_KEYS.has(key);
+  var PRIVATE_KEYS = ["email", "phone", "createdAt", "copiedUserId"];
+  var SHARED_KEYS = [
+    "username",
+    "globalName",
+    "bio",
+    "pronouns",
+    "oldName",
+    "avatar",
+    "banner",
+    "accentColor",
+    "accentColor2",
+    "badgeFlags",
+    "nitroLevel",
+    "nitroSince",
+    "boostMonths",
+    "nitro",
+    "decorationAsset",
+    "profileEffectId",
+    "profileFrameId",
+    "customBadgeIds",
+    "tieredBadges",
+    "nameplate",
+    "displayNameStyles"
+  ];
+  var text = (value, max) => typeof value === "string" && value.length <= max ? value : void 0;
+  var shown = (value, max, hidden = HIDDEN) => text(value, max)?.replace(hidden, "") || void 0;
+  var int = (value, min, max) => Number.isInteger(value) && value >= min && value <= max ? value : void 0;
+  var matching = (value, pattern) => typeof value === "string" && pattern.test(value) ? value : void 0;
+  var isRecord = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+  function sanitizeShared(raw) {
+    if (!isRecord(raw))
+      return null;
+    const r = raw;
+    const out = {};
+    const set = (key, value) => {
+      if (value !== void 0)
+        out[key] = value;
+    };
+    set("username", shown(r.username, 32));
+    set("globalName", shown(r.globalName, 32));
+    set("bio", shown(r.bio, 400, HIDDEN_IN_BIO));
+    set("pronouns", shown(r.pronouns, 40));
+    set("oldName", shown(r.oldName, 32));
+    set("avatar", matching(text(r.avatar, MAX_PICTURE_LINK), DISCORD_CDN));
+    set("banner", matching(text(r.banner, MAX_PICTURE_LINK), DISCORD_CDN));
+    set("accentColor", int(r.accentColor, 0, 16777215));
+    set("accentColor2", int(r.accentColor2, 0, 16777215));
+    set("badgeFlags", int(r.badgeFlags, 0, 2 ** 31 - 1));
+    set("nitroLevel", int(r.nitroLevel, 0, 20));
+    set("nitroSince", matching(r.nitroSince, DATE));
+    set("boostMonths", int(r.boostMonths, 0, 30));
+    if (typeof r.nitro === "boolean")
+      out.nitro = r.nitro;
+    const decoration = matching(r.decorationAsset, DECORATION);
+    if (decoration && !isObjectsOwnName(decoration))
+      out.decorationAsset = decoration;
+    set("profileEffectId", matching(r.profileEffectId, SNOWFLAKE2));
+    set("profileFrameId", matching(r.profileFrameId, SNOWFLAKE2));
+    if (Array.isArray(r.customBadgeIds) && r.customBadgeIds.length <= 40) {
+      const ids = [...new Set(r.customBadgeIds.filter((id) => matching(id, TOKEN) && !isObjectsOwnName(id)))];
+      if (ids.length)
+        out.customBadgeIds = ids;
+    }
+    if (isRecord(r.tieredBadges)) {
+      const tiers = {};
+      for (const [key, tier] of Object.entries(r.tieredBadges).slice(0, 20)) {
+        if (matching(key, TOKEN) && !isObjectsOwnName(key) && int(tier, 0, 20) !== void 0)
+          tiers[key] = tier;
+      }
+      if (Object.keys(tiers).length)
+        out.tieredBadges = tiers;
+    }
+    const plate = r.nameplate;
+    if (isRecord(plate)) {
+      const skuId = matching(plate.skuId, SNOWFLAKE2), asset = matching(plate.asset, ASSET_PATH);
+      if (skuId && asset) {
+        out.nameplate = { skuId, asset };
+        const label = shown(plate.label, 80), palette = matching(plate.palette, PALETTE);
+        if (label)
+          out.nameplate.label = label;
+        if (palette && !isObjectsOwnName(palette))
+          out.nameplate.palette = palette;
+      }
+    }
+    const styles = r.displayNameStyles;
+    if (isRecord(styles) && Array.isArray(styles.colors) && styles.colors.length <= 4) {
+      const fontId = int(styles.fontId, 0, 1e6), effectId = int(styles.effectId, 0, 1e6);
+      const colors = styles.colors.filter((color) => int(color, 0, 16777215) !== void 0);
+      if (fontId !== void 0 && effectId !== void 0 && colors.length)
+        out.displayNameStyles = { fontId, effectId, colors };
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  function readProfileMessage(content, attachments = []) {
+    if (typeof content !== "string" || !content.startsWith(PREFIX))
+      return null;
+    let raw;
+    try {
+      raw = JSON.parse(content.slice(PREFIX.length));
+    } catch {
+      return null;
+    }
+    if (!isRecord(raw))
+      return null;
+    const files = Array.isArray(attachments) ? attachments : [];
+    for (const key of ["avatar", "banner"]) {
+      const ref = raw[key];
+      if (typeof ref === "string" && ref.startsWith("att:"))
+        raw[key] = files.find((file) => file?.filename === ref.slice(4))?.url;
+    }
+    return sanitizeShared(raw) ?? {};
+  }
+  var EMPTY_PROFILE_MESSAGE = `${PREFIX}{}`;
+  var isEmptyProfile = (data) => !data || Object.keys(data).length === 0;
+  function pictureOf(url, key) {
+    const match = /^data:(image\/(png|jpeg|gif|webp));base64,(.+)$/.exec(url);
+    if (!match)
+      return null;
+    return { key, filename: `${key}.${match[2] === "jpeg" ? "jpg" : match[2]}`, mime: match[1], base64: match[3] };
+  }
+  function writeProfileMessage(data) {
+    const shared = {};
+    const checked = sanitizeShared({ ...data, avatar: void 0, banner: void 0 }) ?? {};
+    for (const key of Object.keys(data)) {
+      if (!SHARED_KEYS.includes(key) || PRIVATE_KEYS.includes(key))
+        continue;
+      if (key === "avatar" || key === "banner")
+        shared[key] = data[key];
+      else if (checked[key] !== void 0)
+        shared[key] = checked[key];
+    }
+    const pictures = [];
+    for (const key of ["avatar", "banner"]) {
+      const value = data[key];
+      if (typeof value !== "string" || !value) {
+        delete shared[key];
+        continue;
+      }
+      if (value.startsWith("data:")) {
+        const picture = pictureOf(value, key);
+        if (picture) {
+          pictures.push(picture);
+          shared[key] = `att:${picture.filename}`;
+          continue;
+        }
+      }
+      if (!DISCORD_CDN.test(value) || value.length > MAX_PICTURE_LINK)
+        delete shared[key];
+    }
+    let content = PREFIX + JSON.stringify(shared);
+    if (content.length > MAX_CONTENT && typeof shared.bio === "string") {
+      shared.bio = shared.bio.slice(0, Math.max(0, shared.bio.length - (content.length - MAX_CONTENT) - 1));
+      content = PREFIX + JSON.stringify(shared);
+    }
+    if (content.length > MAX_CONTENT) {
+      delete shared.bio;
+      content = PREFIX + JSON.stringify(shared);
+    }
+    return { content, pictures, fits: content.length <= MAX_CONTENT };
+  }
+  function withoutPictures(content, keys) {
+    if (!keys.length || !content.startsWith(PREFIX))
+      return content;
+    const shared = JSON.parse(content.slice(PREFIX.length));
+    for (const key of keys)
+      delete shared[key];
+    return PREFIX + JSON.stringify(shared);
+  }
+  function fingerprint(data) {
+    const text_ = data ? `${writeProfileMessage(data).content + (data.avatar?.length ?? 0)}:${data.banner?.length ?? 0}` : "";
+    let hash = 2166136261;
+    for (let i = 0; i < text_.length; i++)
+      hash = Math.imul(hash ^ text_.charCodeAt(i), 16777619);
+    return `${(hash >>> 0).toString(36)}.${text_.length}`;
+  }
+  var newer = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
+  var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  var BASE64_INDEX = new Map([...BASE64].map((c, i) => [c, i]));
+  function base64ToBytes(b64) {
+    const clean = b64.replace(/\s+/g, "");
+    if (clean.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(clean))
+      return null;
+    const body = clean.replace(/=+$/, "");
+    const out = new Uint8Array(Math.floor(body.length * 3 / 4));
+    let buffer = 0, bits = 0, n = 0;
+    for (const char of body) {
+      buffer = (buffer << 6 | BASE64_INDEX.get(char)) & 16777215;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out[n++] = buffer >> bits & 255;
+      }
+    }
+    return n === out.length ? out : out.slice(0, n);
+  }
+  var isMessageId = (id, now = Date.now()) => typeof id === "string" && /^[1-9]\d{14,19}$/.test(id) && Number(id) / 4194304 + DISCORD_EPOCH <= now + DAY;
+
+  // src/sharing.ts
+  var PROFILES_GUILD_ID = "1543323763695820942";
+  var PROFILES_CHANNEL_ID = "1575191153672986694";
+  var PROFILES_INVITE_CODE = "endcord";
+  var PROFILES_INVITE = `https://discord.gg/${PROFILES_INVITE_CODE}`;
+  var FULL_SYNC_EVERY = 12 * 60 * 60 * 1e3;
+  var SYNC_EVERY = 10 * 60 * 1e3;
+  var PASSIVE_SPREAD = 3e3;
+  var PAGE_DELAY = 500;
+  var MAX_PAGES = 1e3;
+  var UPLOAD_TIMEOUT = 6e4;
+  var MESSAGE_FLAGS = 1 << 2 | 1 << 12;
+  var MESSAGES_URL = `/channels/${PROFILES_CHANNEL_ID}/messages`;
+  var emptyCache = () => ({ channel: PROFILES_CHANNEL_ID, newest: null, fullAt: 0, profiles: {} });
+  var cache = emptyCache();
+  var onChange2 = () => {
+  };
+  var logger = console;
+  var generation = 0;
+  var unsubscribes = [];
+  var syncTimer;
+  var firstSyncTimer;
+  var syncing2;
+  var retryTimer;
+  var retryAt = 0;
+  var pendingTimer;
+  var passiveTimer;
+  var askedFor = null;
+  var getMine = () => null;
+  var offer;
+  var cacheStore_;
+  var publishedStore_;
+  var cacheData = () => {
+    if (!cacheStore_) {
+      try {
+        cacheStore_ = v2.plugin.storage.sharedProfiles;
+      } catch {
+      }
+      cacheStore_ ?? (cacheStore_ = emptyCache());
+    }
+    return cacheStore_;
+  };
+  var publishedData = () => {
+    if (!publishedStore_) {
+      try {
+        publishedStore_ = v2.plugin.storage.publishedProfiles;
+      } catch {
+      }
+      publishedStore_ ?? (publishedStore_ = { accounts: {}, offered: [] });
+    }
+    return publishedStore_;
+  };
+  function saveCacheNow() {
+    try {
+      v2.plugin.storage.sharedProfiles = cacheData();
+    } catch (err) {
+      logger.warn("Couldn't keep the shared profiles", err);
+    }
+  }
+  function savePublished() {
+    try {
+      v2.plugin.storage.publishedProfiles = publishedData();
+    } catch (err) {
+      logger.warn("Couldn't remember the shared profile", err);
+    }
+  }
+  var isInProfilesServer = () => !!store("GuildStore")?.getGuild?.(PROFILES_GUILD_ID);
+  var signedInAs = (userId) => store("AuthenticationStore")?.getId?.() === userId;
+  var entryOf = (target, userId) => Object.prototype.hasOwnProperty.call(target.profiles, userId) ? target.profiles[userId] : void 0;
+  var getSharedProfile = (userId) => {
+    const data = userId ? entryOf(cacheData(), userId)?.d : void 0;
+    return data && !isEmptyProfile(data) ? data : null;
+  };
+  var hasSharedProfiles = () => Object.keys(cacheData().profiles).length > 0;
+  var sharedProfileIds = () => Object.keys(cacheData().profiles);
+  var takenLive = null;
+  var droppedLive = null;
+  var DAY2 = 24 * 60 * 60 * 1e3;
+  function takeMessage(message, target = cacheData()) {
+    const author = message?.author?.id;
+    const id = message?.id;
+    if (typeof author !== "string" || !SNOWFLAKE2.test(author) || !isMessageId(id) || typeof message.content !== "string")
+      return false;
+    if (target.newest == null || newer(id, target.newest))
+      target.newest = id;
+    const current2 = entryOf(target, author);
+    if (current2 && current2.m !== id && !newer(id, current2.m))
+      return false;
+    const data = readProfileMessage(message.content, Array.isArray(message.attachments) ? message.attachments : []);
+    if (!data) {
+      if (current2?.m !== id)
+        return false;
+      delete target.profiles[author];
+      return true;
+    }
+    if (current2?.m === id && JSON.stringify(current2.d) === JSON.stringify(data))
+      return false;
+    target.profiles[author] = { m: id, d: data };
+    return true;
+  }
+  function dropMessage(messageId) {
+    const target = cacheData();
+    for (const [author, entry] of Object.entries(target.profiles)) {
+      if (entry.m === messageId) {
+        delete target.profiles[author];
+        return author;
+      }
+    }
+    return null;
+  }
+  var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function fetchPage(query) {
+    const params = Object.entries({ limit: "100", ...query }).map(([k, val]) => `${k}=${encodeURIComponent(val)}`).join("&");
+    const res = await http().get({ url: `${MESSAGES_URL}?${params}`, retries: 2, oldFormErrors: true });
+    return Array.isArray(res?.body) ? res.body : [];
+  }
+  async function sync() {
+    if (!isInProfilesServer())
+      return;
+    const run = generation;
+    const target = cacheData();
+    const full = !target.newest || Date.now() - target.fullAt > FULL_SYNC_EVERY || target.channel !== PROFILES_CHANNEL_ID;
+    const before = new Map(Object.entries(target.profiles).map(([id, entry]) => [id, entry.m]));
+    if (full) {
+      const fresh = { ...emptyCache(), fullAt: Date.now() };
+      const live = takenLive = /* @__PURE__ */ new Set();
+      const dropped = droppedLive = /* @__PURE__ */ new Set();
+      try {
+        let oldest;
+        for (let pages = 0; pages < MAX_PAGES; pages++) {
+          const page = await fetchPage(oldest ? { before: oldest } : {});
+          if (run !== generation)
+            return;
+          for (const message of page)
+            takeMessage(message, fresh);
+          const last = page[page.length - 1]?.id;
+          if (page.length < 100 || typeof last !== "string" || last === oldest)
+            break;
+          oldest = last;
+          await sleep(PAGE_DELAY);
+        }
+        for (const [author, entry] of Object.entries(fresh.profiles)) {
+          if (dropped.has(entry.m))
+            delete fresh.profiles[author];
+        }
+        for (const author of live) {
+          const liveEntry = entryOf(cacheData(), author), read = entryOf(fresh, author);
+          if (liveEntry && (!read || newer(liveEntry.m, read.m)))
+            fresh.profiles[author] = liveEntry;
+        }
+        if (target.newest && (!fresh.newest || newer(target.newest, fresh.newest)))
+          fresh.newest = target.newest;
+        cacheStore_ = fresh;
+      } finally {
+        if (takenLive === live)
+          takenLive = null;
+        if (droppedLive === dropped)
+          droppedLive = null;
+      }
+    } else {
+      let after = target.newest;
+      for (let pages = 0; pages < MAX_PAGES; pages++) {
+        const page = await fetchPage({ after });
+        if (run !== generation)
+          return;
+        for (const message of page)
+          takeMessage(message);
+        if (page.length < 100)
+          break;
+        const next = page.reduce((max, message) => typeof message?.id === "string" && SNOWFLAKE2.test(message.id) && newer(message.id, max) ? message.id : max, after);
+        if (next === after)
+          break;
+        after = next;
+        await sleep(PAGE_DELAY);
+      }
+    }
+    if (run !== generation)
+      return;
+    const now = cacheData();
+    const changed = [.../* @__PURE__ */ new Set([...before.keys(), ...Object.keys(now.profiles)])].filter((id) => before.get(id) !== now.profiles[id]?.m);
+    if (changed.length) {
+      onChange2(changed);
+      saveCacheNow();
+    }
+  }
+  function syncSoon() {
+    if (syncing2)
+      return syncing2;
+    const current2 = sync().catch((err) => logger.warn("Couldn't read shared profiles", err)).finally(() => {
+      if (syncing2 === current2)
+        syncing2 = void 0;
+    });
+    return syncing2 = current2;
+  }
+  function onMessageCreate({ message, channelId }) {
+    if ((channelId ?? message?.channel_id) !== PROFILES_CHANNEL_ID)
+      return;
+    if (takeMessage(message)) {
+      takenLive?.add(message.author.id);
+      onChange2([message.author.id]);
+      saveCacheNow();
+    }
+  }
+  function onMessageDelete({ id, channelId }) {
+    if (channelId !== PROFILES_CHANNEL_ID || typeof id !== "string")
+      return;
+    droppedLive?.add(id);
+    const author = dropMessage(id);
+    if (author) {
+      onChange2([author]);
+      saveCacheNow();
+    }
+  }
+  function onMessageDeleteBulk({ ids, channelId }) {
+    if (channelId !== PROFILES_CHANNEL_ID || !Array.isArray(ids))
+      return;
+    const authors = [];
+    for (const id of ids) {
+      if (typeof id !== "string")
+        continue;
+      droppedLive?.add(id);
+      const author = dropMessage(id);
+      if (author)
+        authors.push(author);
+    }
+    if (authors.length) {
+      onChange2(authors);
+      saveCacheNow();
+    }
+  }
+  function latestKnown(event) {
+    const ids = [];
+    try {
+      ids.push(store("ReadStateStore")?.lastMessageId?.(PROFILES_CHANNEL_ID));
+    } catch {
+    }
+    for (const channel of Array.isArray(event?.channels) ? event.channels : []) {
+      if (channel?.id === PROFILES_CHANNEL_ID)
+        ids.push(channel.lastMessageId ?? channel.last_message_id);
+    }
+    return ids.filter((id) => typeof id === "string" && SNOWFLAKE2.test(id)).reduce((max, id) => !max || newer(id, max) ? id : max, null);
+  }
+  function onPassiveUpdate(event) {
+    const latest = latestKnown(event);
+    if (!latest || latest === askedFor || cacheData().newest && !newer(latest, cacheData().newest) || passiveTimer)
+      return;
+    askedFor = latest;
+    passiveTimer = setTimeout(() => {
+      passiveTimer = void 0;
+      syncSoon();
+    }, 300 + Math.random() * PASSIVE_SPREAD);
+  }
+  var connectedAt = 0;
+  function onGuildCreate(event, read) {
+    if ((event?.guild?.id ?? event?.guildId) !== PROFILES_GUILD_ID)
+      return;
+    if (Date.now() - connectedAt < 2e4)
+      return;
+    sharePendingSoon(3e3);
+    if (!read)
+      return;
+    const run = generation;
+    clearTimeout(firstSyncTimer);
+    firstSyncTimer = setTimeout(() => {
+      if (run === generation)
+        syncSoon();
+    }, 2e3);
+  }
+  async function startSharing(changed, options2) {
+    stopSharing();
+    const run = ++generation;
+    onChange2 = changed;
+    ({ mine: getMine, offer } = options2);
+    if (options2.logger)
+      ({ logger } = options2);
+    connectedAt = Date.now();
+    unsubscribes.push(
+      subscribe("CONNECTION_OPEN", () => {
+        connectedAt = Date.now();
+        sharePendingSoon();
+      }),
+      subscribe("GUILD_CREATE", (event) => onGuildCreate(event, options2.read))
+    );
+    sharePendingSoon();
+    const loaded = { ...emptyCache(), fullAt: typeof cacheData().fullAt === "number" && cacheData().fullAt > 0 && cacheData().fullAt <= Date.now() ? cacheData().fullAt : 0 };
+    for (const [id, entry] of Object.entries(cacheData().profiles)) {
+      const data = entry && typeof entry === "object" ? sanitizeShared(entry.d) : null;
+      if (data && SNOWFLAKE2.test(id) && isMessageId(entry.m))
+        loaded.profiles[id] = { m: entry.m, d: data };
+    }
+    cacheStore_ = loaded;
+    if (hasSharedProfiles())
+      onChange2(sharedProfileIds());
+    if (!options2.read)
+      return;
+    unsubscribes.push(
+      subscribe("MESSAGE_CREATE", onMessageCreate),
+      subscribe("MESSAGE_UPDATE", onMessageCreate),
+      subscribe("MESSAGE_DELETE", onMessageDelete),
+      subscribe("MESSAGE_DELETE_BULK", onMessageDeleteBulk),
+      subscribe("PASSIVE_UPDATE_V2", onPassiveUpdate)
+    );
+    syncTimer = setInterval(syncSoon, SYNC_EVERY);
+    firstSyncTimer = setTimeout(syncSoon, 15e3);
+  }
+  function stopSharing() {
+    generation++;
+    for (const unsubscribe of unsubscribes.splice(0)) {
+      try {
+        unsubscribe();
+      } catch {
+      }
+    }
+    clearTimeout(pendingTimer);
+    clearInterval(syncTimer);
+    clearTimeout(firstSyncTimer);
+    clearTimeout(passiveTimer);
+    clearTimeout(retryTimer);
+    pendingTimer = syncTimer = firstSyncTimer = passiveTimer = retryTimer = void 0;
+    syncing2 = void 0;
+    takenLive = droppedLive = null;
+    askedFor = null;
+    retryAt = 0;
+    getMine = () => null;
+    offer = void 0;
+    const ids = sharedProfileIds();
+    cacheStore_ = { ...cacheData(), profiles: {} };
+    if (ids.length)
+      onChange2(ids);
+  }
+  function put(url, mime, bytes) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      xhr.setRequestHeader("Content-Type", mime);
+      xhr.timeout = UPLOAD_TIMEOUT;
+      xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`The upload failed (${xhr.status})`));
+      xhr.onerror = () => reject(new Error("The upload failed"));
+      xhr.ontimeout = () => reject(new Error("The upload took too long"));
+      xhr.send(bytes);
+    });
+  }
+  async function upload(picture) {
+    const bytes = base64ToBytes(picture.base64);
+    if (!bytes?.length)
+      throw new Error(`${picture.filename} isn't a picture`);
+    const res = await http().post({
+      url: `/channels/${PROFILES_CHANNEL_ID}/attachments`,
+      body: { files: [{ id: "0", filename: picture.filename, file_size: bytes.length, is_clip: false }] },
+      oldFormErrors: true
+    });
+    const slot = res?.body?.attachments?.[0];
+    if (typeof slot?.upload_url !== "string" || !/^https:\/\/[^\s/]+\//i.test(slot.upload_url) || typeof slot.upload_filename !== "string") {
+      throw new Error(`Discord didn't say where to upload ${picture.filename}`);
+    }
+    await put(slot.upload_url, picture.mime, bytes);
+    return { filename: picture.filename, uploaded_filename: slot.upload_filename };
+  }
+  function sharePendingSoon(delay = 2e4) {
+    clearTimeout(pendingTimer);
+    const run = generation;
+    pendingTimer = setTimeout(() => {
+      if (run === generation)
+        sharePending().catch((err) => logger.warn("Couldn't share the profile", err));
+    }, delay);
+  }
+  async function sharePending() {
+    const run = generation;
+    const mine = getMine();
+    const ask = offer;
+    if (!mine || !isInProfilesServer())
+      return;
+    const published = publishedData();
+    if (run !== generation)
+      return;
+    if (published.accounts[mine.id] === void 0) {
+      if (mine.data && ask && !published.offered.includes(mine.id)) {
+        published.offered.push(mine.id);
+        savePublished();
+        if (run === generation && getMine()?.id === mine.id)
+          ask(mine.id);
+      }
+      return;
+    }
+    if (published.accounts[mine.id].f !== fingerprint(mine.data))
+      await publishProfile(mine.id, mine.data);
+    else if (published.accounts[mine.id].o?.length)
+      await deleteLeftovers(mine.id);
+  }
+  async function deleteMessages(myId_, ids) {
+    const left = [];
+    for (const id of ids) {
+      if (!signedInAs(myId_)) {
+        left.push(id);
+        continue;
+      }
+      try {
+        await http().del({ url: `${MESSAGES_URL}/${id}`, oldFormErrors: true });
+      } catch (err) {
+        if (err?.status !== 404)
+          left.push(id);
+      }
+    }
+    return left;
+  }
+  async function deleteLeftovers(myId_) {
+    const ids = publishedData().accounts[myId_]?.o ?? [];
+    const left = new Set(await deleteMessages(myId_, ids));
+    const published = publishedData();
+    const entry = published.accounts[myId_];
+    if (entry?.o) {
+      const still = entry.o.filter((id) => !ids.includes(id) || left.has(id));
+      if (still.length)
+        entry.o = still;
+      else
+        delete entry.o;
+      savePublished();
+    }
+  }
+  async function publishProfile(myId_, data) {
+    clearTimeout(retryTimer);
+    retryTimer = void 0;
+    retryAt = 0;
+    if (!SNOWFLAKE2.test(myId_) || !signedInAs(myId_))
+      return "failed";
+    const published = publishedData();
+    if (published.accounts[myId_] === void 0) {
+      published.accounts[myId_] = { f: "" };
+      savePublished();
+    }
+    if (!isInProfilesServer())
+      return "not-member";
+    const run = generation;
+    const record = published.accounts[myId_];
+    const previous = new Set([entryOf(cacheData(), myId_)?.m, record?.m, ...record?.o ?? []].filter((id) => isMessageId(id)));
+    const wasShared = !!record?.f && record.f !== fingerprint(null);
+    let posted;
+    let withoutSomePictures = false;
+    try {
+      if (data) {
+        const { content, pictures, fits } = writeProfileMessage(data);
+        if (!fits)
+          return "too-long";
+        const attachments = [];
+        const failed = [];
+        for (const picture of pictures) {
+          try {
+            attachments.push({ id: String(attachments.length), ...await upload(picture) });
+          } catch (err) {
+            logger.warn(`Couldn't upload the ${picture.key} to share it`, err);
+            failed.push(picture.key);
+          }
+        }
+        withoutSomePictures = failed.length > 0;
+        if (!signedInAs(myId_))
+          return "failed";
+        const res = await http().post({
+          url: MESSAGES_URL,
+          body: {
+            content: withoutPictures(content, failed),
+            flags: MESSAGE_FLAGS,
+            allowed_mentions: { parse: [] },
+            attachments
+          },
+          oldFormErrors: true
+        });
+        const message = res?.body;
+        if (message?.id) {
+          posted = String(message.id);
+          takeMessage({ ...message, author: { id: typeof message.author?.id === "string" ? message.author.id : myId_ } });
+        }
+      } else if (Object.prototype.hasOwnProperty.call(cacheData().profiles, myId_)) {
+        delete cacheData().profiles[myId_];
+      }
+      const left = await deleteMessages(myId_, [...previous].filter((id) => id !== posted));
+      if (!data && (previous.size || wasShared) && signedInAs(myId_)) {
+        try {
+          const res = await http().post({
+            url: MESSAGES_URL,
+            body: { content: EMPTY_PROFILE_MESSAGE, flags: MESSAGE_FLAGS, allowed_mentions: { parse: [] }, attachments: [] },
+            oldFormErrors: true
+          });
+          const message = res?.body;
+          if (message?.id && isMessageId(String(message.id))) {
+            posted = String(message.id);
+            takeMessage({ ...message, id: posted, author: { id: myId_ } });
+          }
+        } catch (err) {
+          if (left.length)
+            throw err;
+        }
+      }
+      if (run === generation) {
+        onChange2([myId_]);
+        saveCacheNow();
+      }
+      if (!data && left.length && !posted) {
+        logger.warn("Couldn't take the shared profile back yet");
+        return "failed";
+      }
+      published.accounts[myId_] = { f: fingerprint(data), m: posted, ...left.length ? { o: left } : {} };
+      savePublished();
+      return withoutSomePictures ? "published-without-pictures" : "published";
+    } catch (err) {
+      const wait = Number(err?.body?.retry_after);
+      if (err?.status === 429 && Number.isFinite(wait)) {
+        const delay = (Math.max(0, wait) + 2) * 1e3;
+        retryAt = Date.now() + delay;
+        retryTimer = setTimeout(() => {
+          if (run === generation && signedInAs(myId_))
+            publishProfile(myId_, data).catch((e) => logger.warn("Couldn't share the profile", e));
+        }, delay);
+        return "later";
+      }
+      logger.error("Couldn't share the profile", err);
+      return "failed";
+    }
+  }
+
+  // src/index.ts
+  init_store();
+  init_v();
+  init_Editor();
+  init_dialogs();
+  var unloads = [];
+  function openEditor() {
+    const modals = (() => {
+      try {
+        return v2.metro.findByProps("pushLazy");
+      } catch {
+        return void 0;
+      }
+    })();
+    const nav = (() => {
+      try {
+        return v2.metro.findByProps("Navigator", "getHeaderCloseButton");
+      } catch {
+        return void 0;
+      }
+    })();
+    const React6 = v2.metro.common.React;
+    if (typeof modals?.push !== "function" || !nav?.Navigator || typeof nav.getHeaderCloseButton !== "function") {
+      showToast("Discord's screens weren't found; open the editor from the plugin's settings instead");
+      return;
+    }
+    const close = () => modals.pop();
+    modals.push(() => React6.createElement(nav.Navigator, {
+      initialRouteName: "CP_PAGE",
+      screens: {
+        CP_PAGE: {
+          title: "Custom Profile",
+          headerLeft: nav.getHeaderCloseButton(close),
+          render: () => React6.createElement(CustomProfileEditor, { onClose: close })
+        }
+      }
+    }));
+  }
+  var src_default = (vendetta) => {
+    globalThis.__cpVendetta = vendetta;
+    const { patcher, metro: metro3, ui, commands, plugin } = vendetta;
+    const logger2 = vendetta.logger ?? console;
+    const React6 = metro3.common.React;
+    const ReactNative = metro3.common.ReactNative;
+    const start = async () => {
+      await loadSaved();
+      const optional = (what, fn) => {
+        try {
+          const off = fn();
+          if (typeof off === "function")
+            unloads.push(off);
+        } catch (e) {
+          logger2.warn(`${what} couldn't be set up, the rest of the plugin still works`, e);
+        }
+      };
+      optional("Server looks", () => startServerEngine());
+      optional("Fake friends", () => startFriendEngine());
+      optional("Fake DM", () => scheduleFakeDMRestore(() => {
+        const id = myId2();
+        return !!(id && saved.accounts?.[id]?.fakeDMEnabled);
+      }));
+      optional("Clan tag", () => startTagEngine());
+      optional("Profiles", () => startProfileEngine(() => {
+        redrawChat();
+      }, logger2));
+      let sharedRedraw;
+      const changedUsers = /* @__PURE__ */ new Set();
+      const onSharedProfilesChanged = (userIds) => {
+        for (const id of userIds)
+          changedUsers.add(id);
+        sharedRedraw ?? (sharedRedraw = setTimeout(() => {
+          sharedRedraw = void 0;
+          const ids = new Set(changedUsers);
+          changedUsers.clear();
+          emitStores(["UserStore", "UserProfileStore"]);
+          const channelId = store("SelectedChannelStore")?.getChannelId?.();
+          const last = channelId ? lastMessages(channelId, 60) : [];
+          if (channelId && (!ids.size || last.some((m) => ids.has(m?.author?.id))))
+            redrawChat();
+        }, 250));
+      };
+      setSharedProfiles((userId) => getSharedProfile(userId));
+      const share = () => optional("Shared profiles", () => {
+        startSharing(onSharedProfilesChanged, { read: true, mine: currentSharable, offer: (id) => offerToShare(id), logger: logger2 }).catch((e) => logger2.warn("Shared profiles couldn't be loaded", e));
+      });
+      share();
+      unloads.push(() => {
+        setSharedProfiles(() => null);
+        stopSharing();
+        clearTimeout(sharedRedraw);
+        sharedRedraw = void 0;
+      });
+      optional("Commands", () => {
+        const off1 = commands.registerCommand({
+          name: "customprofile",
+          description: "Open the Custom Profile editor",
+          options: [],
+          execute(_args, ctx) {
+            try {
+              openEditor();
+            } catch (e) {
+              toastError(e);
+            }
+          }
+        });
+        if (off1)
+          unloads.push(off1);
+        const off2 = commands.registerCommand({
+          name: "serverlarp",
+          description: "Change how this server looks, only for you",
+          options: [{
+            name: "id",
+            type: 3,
+            // STRING
+            description: "A server ID, to change one you haven't joined",
+            required: false
+          }],
+          execute(args, ctx) {
+            try {
+              openEditor();
+            } catch (e) {
+              toastError(e);
+            }
+          }
+        });
+        if (off2)
+          unloads.push(off2);
+        const off3 = commands.registerCommand({
+          name: "fakedm",
+          description: "Add a fake message to this DM that only you see",
+          options: [
+            { name: "user", description: "Who it's from", type: 6, required: true },
+            // USER
+            { name: "message", description: "What it says", type: 3, required: true }
+            // STRING
+          ],
+          execute(args, ctx) {
+            const channelId = ctx?.channel?.id;
+            const channel = channelId ? store("ChannelStore")?.getChannel?.(channelId) : void 0;
+            if (channel?.guild_id) {
+              showToast("This only works in DMs and group DMs.");
+              return;
+            }
+            if (!channelId || channel?.type !== 1 && channel?.type !== 3) {
+              showToast("This only works in DMs and group DMs.");
+              return;
+            }
+            const userId = args[0]?.value;
+            const content = String(args[1]?.value ?? "");
+            const user = userId ? store("UserStore")?.getUser?.(userId) : void 0;
+            if (!user) {
+              showToast("Discord doesn't know that user");
+              return;
+            }
+            Promise.all([Promise.resolve().then(() => (init_fakeDMEngine(), fakeDMEngine_exports))]).then(({ injectMessage: injectMessage2 }) => {
+              injectMessage2(channelId, user, content, /* @__PURE__ */ new Date());
+            });
+          }
+        });
+        if (off3)
+          unloads.push(off3);
+      });
+    };
+    let redrawQueued = false;
+    function redrawChat() {
+      if (redrawQueued)
+        return;
+      redrawQueued = true;
+      setTimeout(() => {
+        redrawQueued = false;
+        const channelId = store("SelectedChannelStore")?.getChannelId?.();
+        if (!channelId)
+          return;
+        for (const message of lastMessages(channelId, 60)) {
+          try {
+            dispatcher().dispatch({ type: "MESSAGE_UPDATE", message: { id: message.id, channel_id: channelId } });
+          } catch {
+          }
+        }
+      }, 100);
+    }
+    function lastMessages(channelId, count) {
+      try {
+        const messages = store("MessageStore")?.getMessages?.(channelId);
+        const array = messages?.toArray?.() ?? messages?._array ?? [];
+        return array.slice(-count);
+      } catch {
+        return [];
+      }
+    }
+    function offerToShare(myId_) {
+      ui.alerts.showConfirmationAlert({
+        title: "Share your custom profile?",
+        content: "Users of this plugin see each other's custom profiles. Yours is only on this phone so far: share it, and everyone using the plugin who's in the shared server sees it too, without your email, phone and account creation date.",
+        confirmText: "Share it",
+        cancelText: "Not now",
+        onConfirm: () => {
+          const mine = currentSharable();
+          if (mine?.id === myId_ && mine.data) {
+            publishProfile(myId_, mine.data).then((result) => {
+              if (result === "published")
+                showToast("Profile shared");
+              else if (result === "not-member")
+                showToast("Join the shared server to share your profile");
+              else if (result === "failed")
+                showToast("Couldn't share your profile. It's saved, and it's shared the next time you save.");
+            }).catch((e) => logger2.warn("Couldn't share the profile", e));
+          }
+        }
+      });
+    }
+    function SettingsPage() {
+      const [, force] = React6.useState(0);
+      const [joined, setJoined] = React6.useState(isInProfilesServer());
+      React6.useEffect(() => {
+        const off = subscribe("GUILD_CREATE", () => setJoined(isInProfilesServer()));
+        return off;
+      }, []);
+      const Editor = (init_Editor(), __toCommonJS(Editor_exports)).CustomProfileEditor;
+      return React6.createElement(
+        ReactNative.View,
+        { style: { flex: 1 } },
+        React6.createElement(Editor, { onClose: () => force((n) => n + 1) }),
+        !joined ? React6.createElement(ReactNative.TouchableOpacity, {
+          onPress: () => openUrl(PROFILES_INVITE),
+          style: { margin: 12, padding: 12, borderRadius: 8, backgroundColor: "rgba(88,101,242,0.15)" }
+        }, React6.createElement(
+          ReactNative.Text,
+          { style: { color: "#d8dce6", fontSize: 13 } },
+          "Join the shared server to see the profiles other users of the plugin made, and to share yours with them. Tap here to open the invite."
+        )) : null
+      );
+    }
+    try {
+      void start();
+    } catch (e) {
+      logger2.error("CustomProfile couldn't start", e);
+    }
+    return {
+      settings: SettingsPage,
+      onUnload() {
+        stopFakeDMEngine();
+        stopFriendEngine();
+        for (const off of unloads.splice(0)) {
+          try {
+            off();
+          } catch {
+          }
+        }
+        unloads.length = 0;
+      }
+    };
+  };
+  return __toCommonJS(src_exports);
+})();
+; return ((typeof __cpPlugin === "function") ? __cpPlugin : ((__cpPlugin && __cpPlugin.default) || __cpPlugin))(vendetta); })(vendetta);
