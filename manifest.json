@@ -1,14 +1,14 @@
 {
     "name": "wishcord",
-    "description": "do /customprofile to open the editor, fully rewritten by wish/sora. only buy from @madlarps or you won't get any updates in the future.",
+    "description": "only buy from @madlarps. buying from anyone else won't give you future updates.",
     "authors": [
         {
-            "name": "you"
+            "name": "wish @madlarps"
         }
     ],
     "main": "index.js",
     "vendetta": {
         "icon": "ic_user_profile"
     },
-    "hash": "533e1f5ce2f7101891075e8bd38ddbb7e25f48a3baf04b0eddc4d27dbb7292ac"
+    "hash": "97d0639b52eb02395799f3e30625a8fdc92bb05ae3fda1360a9e170d94634c18"
 }
