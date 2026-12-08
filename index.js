@@ -1169,7 +1169,10 @@ var __cpPlugin = (() => {
       sharedProfileOf = () => null;
       isSavedHere = (userId) => !!userId && !!enabled[userId];
       accountData = (id) => plain(accounts[id] ?? {});
-      presetsOf = (id) => plain(saved.presets?.[id] ?? []);
+      presetsOf = (id) => {
+        const presets = saved.presets?.[id];
+        return Array.isArray(presets) ? plain(presets) : [];
+      };
       layoutOf = (id) => id && plain(saved.layouts?.[id]) || {};
     }
   });
@@ -2854,8 +2857,12 @@ var __cpPlugin = (() => {
   }
   function PresetsBar({ accountId, currentData, onLoad }) {
     const { presetsOf: presetsOf3, setPresets: setPresets2 } = (init_store(), __toCommonJS(store_exports));
-    const [presets, setLocal] = useState(() => presetsOf3(accountId));
-    useEffect(() => setLocal(presetsOf3(accountId)), [accountId]);
+    const [storedPresets, setLocal] = useState(() => presetsOf3(accountId));
+    const presets = Array.isArray(storedPresets) ? storedPresets : [];
+    useEffect(() => {
+      const next = presetsOf3(accountId);
+      setLocal(Array.isArray(next) ? next : []);
+    }, [accountId]);
     const update = (next) => {
       setPresets2(accountId, next);
       setLocal(next);
