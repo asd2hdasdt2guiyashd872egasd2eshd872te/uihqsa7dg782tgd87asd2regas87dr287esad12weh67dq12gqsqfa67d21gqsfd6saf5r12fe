@@ -871,39 +871,36 @@ var __cpPlugin = (() => {
     ];
   }
   function installConnectionLinkPatch() {
-    if (attempted)
-      return;
+    const unpatches5 = [];
     try {
-      if (!platforms?.get)
-        return;
-      let found2 = false;
+      const registry = platforms();
+      if (!registry?.get)
+        return () => {
+        };
       for (const type of LINK_PATCH_TYPES) {
         try {
-          const platform = platforms.get(type);
-          if (!platform)
+          const platform = registry.get(type);
+          if (typeof platform?.getPlatformUserUrl !== "function")
             continue;
-          found2 = true;
-          if (platform.__cpLinkPatched)
-            continue;
-          const original = platform.getPlatformUserUrl;
-          platform.getPlatformUserUrl = function(connection) {
+          unpatches5.push(v.patcher.instead("getPlatformUserUrl", platform, function([connection], original) {
             const url = typeof connection?.url === "string" ? connection.url : connection?.metadata?.__cpUrl;
             if (typeof url === "string" && url)
               return url;
             if (connection?.__cpFake || connection?.metadata?.__cpFake)
               return void 0;
             return typeof original === "function" ? original.call(this, connection) : void 0;
-          };
-          platform.__cpLinkPatched = true;
+          }));
         } catch {
         }
       }
-      if (found2)
-        attempted = true;
     } catch {
     }
+    return () => {
+      for (const off of unpatches5.splice(0))
+        off();
+    };
   }
-  var MAX_CONNECTIONS, CONNECTION_PLATFORMS, CONNECTION_TYPES, encode, stripAt, stripSlashes, LINK_PATCH_TYPES, platforms, attempted;
+  var MAX_CONNECTIONS, CONNECTION_PLATFORMS, CONNECTION_TYPES, encode, stripAt, stripSlashes, LINK_PATCH_TYPES, platforms;
   var init_connections = __esm({
     "src/connections.ts"() {
       "use strict";
@@ -940,15 +937,7 @@ var __cpPlugin = (() => {
       stripAt = (value) => value.trim().replace(/^@+/, "");
       stripSlashes = (value) => value.trim().replace(/^\/+|\/+$/g, "");
       LINK_PATCH_TYPES = [...CONNECTION_TYPES, "twitter_legacy"];
-      platforms = (() => {
-        try {
-          const registry = props("isSupported", "getByUrl");
-          return registry;
-        } catch {
-          return void 0;
-        }
-      })();
-      attempted = false;
+      platforms = () => props("isSupported", "getByUrl");
     }
   });
 
@@ -984,6 +973,8 @@ var __cpPlugin = (() => {
     };
   }
   function wrapUser(user) {
+    if (!user)
+      return user;
     const fake = buildFakePrimaryGuild();
     if (!fake)
       return user;
@@ -4305,7 +4296,7 @@ var __cpPlugin = (() => {
       return cached.fake;
     building.add(user);
     try {
-      const isMe = forceMe ?? user.id === myId2();
+      const isMe = forceMe ?? user.id === myId();
       const real = user.__cp_origUser || user;
       const realUsername = real.username;
       const realGlobalName = real.globalName;
@@ -4505,12 +4496,12 @@ var __cpPlugin = (() => {
       cleanup(v.patcher.after("getUser", users, ([id], user) => {
         if (!user || !getProfileDataFor(id))
           return user;
-        return userIfStaffWorks(fakeUser(user, id === myId2()), user);
+        return userIfStaffWorks(fakeUser(user, id === myId()), user);
       }));
     const names = props("useName", "getGlobalName") ?? props("getUserTag", "getGlobalName");
     const nameOf = (user, name) => {
       const pd = user?.id && getProfileDataFor(user.id);
-      return pd ? shownName(user, pd, user.id === myId2()) ?? name : name;
+      return pd ? shownName(user, pd, user.id === myId()) ?? name : name;
     };
     for (const key of ["getName", "useName"]) {
       if (typeof names?.[key] === "function")
@@ -4518,7 +4509,7 @@ var __cpPlugin = (() => {
     }
     if (typeof names?.getGlobalName === "function")
       cleanup(v.patcher.after("getGlobalName", names, ([user], name) => {
-        const pd = user?.id === myId2() && getProfileDataFor(user.id);
+        const pd = user?.id === myId() && getProfileDataFor(user.id);
         return pd && pd.globalName || name;
       }));
     if (typeof names?.getUserTag === "function")
@@ -4594,7 +4585,7 @@ var __cpPlugin = (() => {
     const snowflakes = props("extractTimestamp");
     if (typeof snowflakes?.extractTimestamp === "function")
       cleanup(v.patcher.instead("extractTimestamp", snowflakes, function(args, original) {
-        const id = myId2();
+        const id = myId();
         const createdAt = args[0] === id ? getProfileDataFor(id)?.createdAt : void 0;
         return createdAt ? new Date(createdAt + DATE_SUFFIX).getTime() : original.apply(this, args);
       }));
@@ -4615,23 +4606,23 @@ var __cpPlugin = (() => {
       }));
     }
     const refreshBadges = () => optional("Badges", () => {
-      const id = myId2();
+      const id = myId();
       const pd = getProfileDataFor(id);
       setManagedBadges(pd ? buildBadges(pd) : []);
     });
     optional("Badges", () => {
-      cleanup(startBadgeManagement({ currentUser: myId2, saveLayout: (layout2) => {
-        const id = myId2();
+      cleanup(startBadgeManagement({ currentUser: myId, saveLayout: (layout2) => {
+        const id = myId();
         if (id)
           saved.layouts = { ...saved.layouts, [id]: layout2 };
       } }));
-      setBadgeLayout(layoutOf(myId2()));
+      setBadgeLayout(layoutOf(myId()));
       refreshBadges();
       cleanup(extendProfileBadges("custom-profile", (userId, badges) => {
         const pd = getProfileDataFor(userId);
         if (!pd || !hasCustomBadgesConfigured(pd))
           return badges;
-        const isMe = userId === myId2();
+        const isMe = userId === myId();
         const ours = buildBadges(pd).map((b) => linkedBadge(isMe ? profileBadgeId(b.key) : `${profileBadgeId(b.key)}_${userId}`, b.label, b.icon));
         const others = badges.filter((b) => isPluginBadge(b) && !String(b.id).startsWith(PROFILE_ID_PREFIX));
         return [...isMe ? applyLayout(ours) : ours, ...others];
@@ -4639,13 +4630,12 @@ var __cpPlugin = (() => {
       cleanup(patchProfileBadges());
     });
     optional("Connections", () => {
-      installConnectionLinkPatch();
+      cleanup(installConnectionLinkPatch());
       const connectedAccountsStore = store("ConnectedAccountsStore");
-      if (typeof connectedAccountsStore?.getAccounts === "function" && !connectedAccountsStore.__cp_patched) {
-        connectedAccountsStore.__cp_patched = true;
+      if (typeof connectedAccountsStore?.getAccounts === "function") {
         let lastReal2 = null, lastPd = null, lastVersion2 = -1, lastBuilt = null;
         cleanup(v.patcher.after("getAccounts", connectedAccountsStore, (_args, real) => {
-          const id = myId2();
+          const id = myId();
           const pd = getProfileDataFor(id);
           if (!pd)
             return real;
@@ -4674,6 +4664,12 @@ var __cpPlugin = (() => {
       syncFromSaved();
       redraw();
     }));
+    setChangeHandler(() => {
+      syncFromSaved();
+      redraw();
+    });
+    cleanup(() => setChangeHandler(() => {
+    }));
     syncFromSaved();
     redraw();
     return () => {
@@ -4689,7 +4685,7 @@ var __cpPlugin = (() => {
     };
   }
   function syncFromSaved() {
-    const id = myId2();
+    const id = myId();
     setFakeTag(id ? saved.accounts?.[id]?.fakeTag ?? {} : {});
   }
   function subscribeConnection(cb) {
@@ -5496,8 +5492,7 @@ var __cpPlugin = (() => {
   init_v();
   init_Editor();
   init_dialogs();
-  var CP_BUILD = "2026-12-07-d";
-  var unloads = [];
+  var CP_BUILD = "2026-12-08-a";
   function openEditor() {
     const modals = (() => {
       try {
@@ -5557,8 +5552,13 @@ var __cpPlugin = (() => {
     const { patcher, metro: metro3, ui, commands, plugin } = vendetta;
     const logger2 = vendetta.logger ?? console;
     const React5 = React;
+    const unloads = [];
+    let stopped = false;
+    let starting;
     const start = async () => {
       await loadSaved();
+      if (stopped)
+        return;
       const optional = (what, fn) => {
         try {
           const off = fn();
@@ -5569,7 +5569,7 @@ var __cpPlugin = (() => {
         }
       };
       optional("Server looks", () => startServerEngine());
-      optional("Fake friends", () => unloads.push(startFriendEngine()));
+      optional("Fake friends", () => startFriendEngine());
       optional("Fake DM", () => scheduleFakeDMRestore(() => {
         const id = myId();
         return !!(id && saved.accounts?.[id]?.fakeDMEnabled);
@@ -5667,9 +5667,11 @@ var __cpPlugin = (() => {
               showToast("Discord doesn't know that user");
               return;
             }
-            Promise.all([Promise.resolve().then(() => (init_fakeDMEngine(), fakeDMEngine_exports))]).then(({ injectMessage: injectMessage2 }) => {
+            Promise.resolve().then(() => (init_fakeDMEngine(), fakeDMEngine_exports)).then(({ injectMessage: injectMessage2 }) => {
+              if (stopped)
+                return;
               injectMessage2(channelId, user, content, /* @__PURE__ */ new Date());
-            });
+            }).catch(toastError);
           }
         });
         if (off3)
@@ -5738,7 +5740,10 @@ var __cpPlugin = (() => {
         { style: { flex: 1 } },
         h(Editor, { onClose: () => force((n) => n + 1) }),
         diag && !diag.started && diag.error ? h(RN.TouchableOpacity, {
-          onPress: () => force((n) => n + 1),
+          onPress: () => {
+            begin();
+            force((n) => n + 1);
+          },
           style: { margin: 12, padding: 12, borderRadius: 8, backgroundColor: "rgba(218,55,60,0.15)" }
         }, h(
           RN.Text,
@@ -5755,21 +5760,27 @@ var __cpPlugin = (() => {
         )) : null
       );
     }
-    try {
-      void start().catch((e) => {
+    function begin() {
+      if (stopped || starting)
+        return;
+      globalThis.__cpDiag = { build: CP_BUILD, started: false, error: "" };
+      starting = start().then(() => {
+        if (!stopped)
+          globalThis.__cpDiag.started = true;
+      }).catch((e) => {
         const message = e instanceof Error ? e.message : String(e);
         logger2.error("CustomProfile couldn't start", e);
         showToast(`CustomProfile can't start: ${message}`);
         globalThis.__cpDiag = { build: CP_BUILD, started: false, error: message };
+      }).finally(() => {
+        starting = void 0;
       });
-      globalThis.__cpDiag.started = true;
-    } catch (e) {
-      logger2.error("CustomProfile couldn't start", e);
-      showToast(`CustomProfile can't start: ${e instanceof Error ? e.message : String(e)}`);
     }
+    begin();
     return {
       settings: SettingsPage,
       onUnload() {
+        stopped = true;
         try {
           stopFakeDMEngine();
         } catch (e) {

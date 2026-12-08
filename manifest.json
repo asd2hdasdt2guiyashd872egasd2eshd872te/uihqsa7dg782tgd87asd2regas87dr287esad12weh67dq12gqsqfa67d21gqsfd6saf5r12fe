@@ -1,6 +1,6 @@
 {
     "name": "CustomProfile",
-    "description": "[b2026-12-07d] Wishcord PC's CustomProfile, the whole of it, as a plugin: username, display name, avatar, banner, bio, pronouns, profile colors, Nitro, badges, avatar decoration, profile effect, frame, nameplate, display name style, account creation date, email and phone. Fake DMs with messages, calls and Nitro gifts. Fake friends and requests. A fake clan tag. Fake profile connections. Server looks: verified, partnered, boosts, counts, name, icon, banner. Presets. Saved profiles are shared with the other users of the plugin through a Discord server. /customprofile in any chat opens the editor.",
+    "description": "[b2026-12-08a] Wishcord PC's CustomProfile, the whole of it, as a plugin: username, display name, avatar, banner, bio, pronouns, profile colors, Nitro, badges, avatar decoration, profile effect, frame, nameplate, display name style, account creation date, email and phone. Fake DMs with messages, calls and Nitro gifts. Fake friends and requests. A fake clan tag. Fake profile connections. Server looks: verified, partnered, boosts, counts, name, icon, banner. Presets. Saved profiles are shared with the other users of the plugin through a Discord server. /customprofile in any chat opens the editor.",
     "authors": [
         {
             "name": "you"
@@ -10,5 +10,5 @@
     "vendetta": {
         "icon": "ic_user_profile"
     },
-    "hash": "c95fd98fe8818f627cccbcdd34cde4300be717c849babf5ac6d52706890976e6"
+    "hash": "64e446be68f1da22bfb9880e92cc5d814d8d043f0f4e2c98e067d7447a8ca37b"
 }
