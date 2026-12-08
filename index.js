@@ -1506,7 +1506,7 @@ var __cpPlugin = (() => {
     return changed ? out : body;
   }
   function refresh() {
-    emitStores(["GuildStore", "GuildMemberCountStore", "GuildProfileStore", "InviteStore", "ChannelMemberStore"]);
+    emitStores(["GuildStore", "GuildSettingsStore", "GuildMemberCountStore", "GuildProfileStore", "InviteStore", "ChannelMemberStore"]);
   }
   function startServerEngine() {
     if (started2)
@@ -1529,9 +1529,22 @@ var __cpPlugin = (() => {
     });
     wrap(guilds, "getGuilds", (_args, all) => displayRecord(all));
     wrap(guilds, "getGuildsArray", (_args, all) => displayList(all));
+    const settingsStore = store("GuildSettingsStore");
+    wrap(settingsStore, "getGuild", (_args, guild) => guild ? displayGuild(originalGuild(guild)) : guild);
     const countStore = store("GuildMemberCountStore");
     wrap(countStore, "getMemberCount", ([id], count) => larpFor(id)?.members ?? count);
     wrap(countStore, "getOnlineCount", ([id], count) => larpFor(id)?.online ?? count);
+    wrap(countStore, "getMemberCounts", (_args, all) => {
+      if (!all || typeof all !== "object" || !Object.keys(looks).length)
+        return all;
+      const overrides = Object.entries(looks).filter(([, larp]) => larp.members != null);
+      if (!overrides.length)
+        return all;
+      return keepValue(memberCountsCache, all, () => ({
+        ...all,
+        ...Object.fromEntries(overrides.map(([id, larp]) => [id, larp.members]))
+      }));
+    });
     wrap(countStore, "getMemberCounts", (_args, all) => {
       if (!all || typeof all !== "object" || !Object.keys(looks).length)
         return all;
@@ -4708,7 +4721,7 @@ var __cpPlugin = (() => {
       cleanup(startBadgeManagement({ currentUser: myId, saveLayout: (layout2) => {
         const id = myId();
         if (id)
-          saved.layouts = { ...saved.layouts, [id]: layout2 };
+          saveLayout2(id, layout2);
       } }));
       setBadgeLayout(layoutOf(myId()));
       refreshBadges();
@@ -4756,6 +4769,7 @@ var __cpPlugin = (() => {
     };
     cleanup(subscribeConnection(() => {
       syncFromSaved();
+      setBadgeLayout(layoutOf(myId()));
       redraw();
     }));
     setChangeHandler(() => {
