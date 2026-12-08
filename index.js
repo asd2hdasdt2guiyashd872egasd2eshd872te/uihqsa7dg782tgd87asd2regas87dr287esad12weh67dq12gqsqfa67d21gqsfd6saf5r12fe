@@ -360,6 +360,8 @@ var __cpPlugin = (() => {
       return true;
     if (pd.profileFrameId)
       return true;
+    if (pd.nitroSince)
+      return true;
     if (pd.accentColor != null)
       return true;
     if (pd.nitroLevel != null && pd.nitroLevel >= 0)
@@ -371,7 +373,7 @@ var __cpPlugin = (() => {
   function hasAnyCustomData(pd) {
     if (!pd)
       return false;
-    return !!(pd.username || pd.globalName || pd.avatar || pd.banner || pd.bio || pd.pronouns || pd.accentColor != null || pd.accentColor2 != null || pd.profileEffectId || pd.profileFrameId || pd.decorationAsset || pd.nameplate || pd.displayNameStyles || pd.badgeFlags != null && pd.badgeFlags > 0 || pd.customBadgeIds?.length || pd.tieredBadges && Object.keys(pd.tieredBadges).length || pd.nitroLevel != null && pd.nitroLevel >= 0 || pd.boostMonths != null && pd.boostMonths >= 0 || pd.nitro || pd.oldName || pd.createdAt);
+    return !!(pd.username || pd.globalName || pd.avatar || pd.banner || pd.bio || pd.pronouns || pd.accentColor != null || pd.accentColor2 != null || pd.profileEffectId || pd.profileFrameId || pd.decorationAsset || pd.nameplate || pd.displayNameStyles || pd.badgeFlags != null && pd.badgeFlags > 0 || pd.customBadgeIds?.length || pd.tieredBadges && Object.keys(pd.tieredBadges).length || pd.nitroLevel != null && pd.nitroLevel >= 0 || pd.boostMonths != null && pd.boostMonths >= 0 || pd.nitro || pd.nitroSince || pd.oldName || pd.createdAt);
   }
   function hasCustomBadgesConfigured(pd) {
     if (!pd)
@@ -2739,17 +2741,29 @@ var __cpPlugin = (() => {
     ]);
   }
   function DateField({ label, value, onChange: onChange3 }) {
+    const [draft, setDraft] = useState(value);
+    useEffect(() => setDraft(value), [value]);
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(draft) && !Number.isNaN((/* @__PURE__ */ new Date(`${draft}T12:00:00Z`)).getTime()) && (/* @__PURE__ */ new Date(`${draft}T12:00:00Z`)).toISOString().slice(0, 10) === draft;
     return h(RN.View, { style: { gap: 8 } }, [
       h(SectionLabel, { key: "l" }, label),
       h(RN.View, { key: "b", style: { flexDirection: "row", gap: 8 } }, [
         h(RN.TextInput, {
           key: "date",
-          value,
+          value: draft,
           placeholder: "YYYY-MM-DD",
-          onChangeText: (text2) => onChange3(text2 || void 0),
+          keyboardType: "numbers-and-punctuation",
+          onChangeText: (text2) => {
+            const next = text2.replace(/[^0-9-]/g, "").slice(0, 10);
+            setDraft(next);
+            if (!next)
+              onChange3(void 0);
+            else if (/^\d{4}-\d{2}-\d{2}$/.test(next) && !Number.isNaN((/* @__PURE__ */ new Date(`${next}T12:00:00Z`)).getTime()) && (/* @__PURE__ */ new Date(`${next}T12:00:00Z`)).toISOString().slice(0, 10) === next)
+              onChange3(next);
+          },
           autoCapitalize: "none",
           style: { flex: 1, color: themeColor("text"), backgroundColor: themeColor("card"), borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 }
         }),
+        !validDate && draft ? h(RN.Text, { key: "invalid", style: { color: themeColor("danger"), fontSize: 12 } }, "Enter a real date as YYYY-MM-DD") : null,
         value ? h(
           RN.TouchableOpacity,
           { key: "del", onPress: () => onChange3(void 0), style: { backgroundColor: themeColor("danger"), borderRadius: 8, padding: 10, alignItems: "center" } },
@@ -3480,6 +3494,23 @@ var __cpPlugin = (() => {
   __export(Editor_exports, {
     CustomProfileEditor: () => CustomProfileEditor
   });
+  function TagIcon({ source, index }) {
+    if (!svgXml) {
+      try {
+        svgXml = v.metro.findByProps("SvgXml")?.SvgXml;
+      } catch {
+      }
+    }
+    if (typeof svgXml === "function") {
+      try {
+        const encoded = source.slice(source.indexOf(",") + 1);
+        const xml = decodeURIComponent(encoded);
+        return h(svgXml, { xml, width: 30, height: 30 });
+      } catch {
+      }
+    }
+    return h(RN.Text, { style: { color: themeColor("text"), fontSize: 11, fontWeight: "700" } }, String(index + 1));
+  }
   function NameStylePicker({ value, previewName, set }) {
     const fonts = useMemo(nameFonts, []);
     const effects = useMemo(nameEffects, []);
@@ -3606,7 +3637,7 @@ var __cpPlugin = (() => {
         key: i,
         onPress: () => update({ badge: tag.badge === icon ? void 0 : icon }),
         style: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 2, borderColor: tag.badge === icon ? BRAND : themeColor("border"), backgroundColor: themeColor("card") }
-      }, h(RN.Image, { source: { uri: icon }, resizeMode: "contain", style: { width: 30, height: 30 } })))),
+      }, h(TagIcon, { source: icon, index: i })))),
       h(TextField, { key: "badge", label: "Custom badge image URL (optional)", value: tag.badge && !icons.includes(tag.badge) ? tag.badge : "", onChange: (val) => update({ badge: val || void 0 }), placeholder: "https://..." }),
       h(TextField, { key: "guild", label: "Server ID the tag opens (optional)", value: tag.guildId ?? "", onChange: (val) => update({ guildId: val || void 0 }), placeholder: "123456789012345678", keyboardType: "numeric" })
     ]);
@@ -3839,7 +3870,7 @@ var __cpPlugin = (() => {
     const layer = placed("top") ?? placed("bottom") ?? layers.find((l) => l.type === "staple") ?? layers[0];
     return layer ? `https://cdn.discordapp.com/media/v1/collectibles-shop/${frame.skuId}/${layer.id}/static` : void 0;
   }
-  var React5, TABS, NAME_COLOR, BadgePicker, wrapStyle, LAST_STAGE, EFFECT_TILE, EFFECT_ASPECT, getPixelSize, EFFECT_THUMB_WIDTH, DECORATION_TILE, DECORATION_THUMB, NAMEPLATE_TILE, NAMEPLATE_THUMB, FRAME_THUMB, DecorationPicker, EffectPicker, FramePicker, NameplatePicker;
+  var React5, TABS, NAME_COLOR, BadgePicker, wrapStyle, svgXml, LAST_STAGE, EFFECT_TILE, EFFECT_ASPECT, getPixelSize, EFFECT_THUMB_WIDTH, DECORATION_TILE, DECORATION_THUMB, NAMEPLATE_TILE, NAMEPLATE_THUMB, FRAME_THUMB, DecorationPicker, EffectPicker, FramePicker, NameplatePicker;
   var init_Editor = __esm({
     "src/Editor.ts"() {
       "use strict";
